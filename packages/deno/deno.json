@@ -1,5 +1,5 @@
 {
-  "name": "@zelailabs/sdk",
+  "name": "@zelapi/sdk",
   "version": "0.1.0",
   "exports": "./mod.ts",
   "tasks": {
@@ -12,5 +12,6 @@
       "deno.window",
       "dom"
     ]
-  }
+  },
+  "license": "MIT"
 }

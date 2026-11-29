@@ -60,7 +60,7 @@ Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. Th
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
 | Python | `packages/python` | `zelai-sdk` | Pytest |
 | Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
-| Deno | `packages/deno` | local `./mod.ts` / publish target `jsr:@zelailabs/sdk` | Deno tests |
+| Deno | `packages/deno` | local `./mod.ts` / publish target `jsr:@zelapi/sdk` | Deno tests |
 
 ## Architecture
 
@@ -194,7 +194,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 
 ```ts
 import ZelAI from "./packages/deno/mod.ts";
-// After publishing: import ZelAI from "jsr:@zelailabs/sdk";
+// After publishing: import ZelAI from "jsr:@zelapi/sdk";
 ```
 
 ## Quickstart by Language

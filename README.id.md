@@ -60,7 +60,7 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
 | Python | `packages/python` | `zelai-sdk` | Pytest |
 | Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
-| Deno | `packages/deno` | lokal `./mod.ts` / target publish `jsr:@zelailabs/sdk` | Deno tests |
+| Deno | `packages/deno` | lokal `./mod.ts` / target publish `jsr:@zelapi/sdk` | Deno tests |
 
 ## Arsitektur
 
@@ -194,7 +194,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 
 ```ts
 import ZelAI from "./packages/deno/mod.ts";
-// Setelah publish: import ZelAI from "jsr:@zelailabs/sdk";
+// Setelah publish: import ZelAI from "jsr:@zelapi/sdk";
 ```
 
 ## Quickstart per Bahasa
