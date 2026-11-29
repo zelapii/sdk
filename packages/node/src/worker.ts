@@ -1,12 +1,13 @@
 import { ZelAI } from './client.js';
 import { ZelAIError } from './errors.js';
 import { Guardrails, type GuardrailResult } from './guardrails.js';
+import { BanManager, MemoryBanStore, type BanStore, type BanEvaluation } from './ban.js';
 
 export interface WorkerEnv {
   ZELAI_API_KEY?: string;
   ZELAI_BASE_URL?: string;
   WORKER_AUTH_TOKEN?: string;
-  WORKER_ALLOWED_MODELS?: string;
+  BAN_STORE?: BanStore;
   [key: string]: unknown;
 }
 
@@ -14,12 +15,24 @@ export interface WorkerAuthContext {
   request: Request;
   env: WorkerEnv;
   token?: string;
+  ip?: string;
+  accountId?: string;
+  apiKeyId?: string;
+}
+
+export interface WorkerSecurityContext extends WorkerAuthContext {
+  path: string;
+  method: string;
+  body?: unknown;
 }
 
 export interface WorkerHooks {
   beforeRequest?: (req: Request, body: unknown, env: WorkerEnv) => Promise<void> | void;
   afterResponse?: (response: Response, env: WorkerEnv) => Promise<Response | void> | void;
   onError?: (error: unknown, req: Request, env: WorkerEnv) => Promise<Response | void> | void;
+  identifyAccount?: (ctx: WorkerSecurityContext) => Promise<string | undefined> | string | undefined;
+  identifyApiKey?: (ctx: WorkerSecurityContext) => Promise<string | undefined> | string | undefined;
+  onBan?: (evaluation: BanEvaluation, ctx: WorkerSecurityContext) => Promise<void> | void;
 }
 
 export interface CreateZelAIWorkerOptions {
@@ -32,6 +45,21 @@ export interface CreateZelAIWorkerOptions {
   allowEndpoints?: string[];
   exposeErrors?: boolean;
   hooks?: WorkerHooks;
+  security?: WorkerSecurityOptions | false;
+}
+
+export interface WorkerSecurityOptions {
+  banStore?: BanStore;
+  banManager?: BanManager;
+  ipAccountBinding?: boolean;
+  loginPathPatterns?: RegExp[];
+  signupPathPatterns?: RegExp[];
+  authPathPatterns?: RegExp[];
+  loginRateLimit?: { limit: number; windowSeconds: number; banAfter?: number; banSeconds?: number };
+  signupRateLimit?: { limit: number; windowSeconds: number; banAfter?: number; banSeconds?: number };
+  apiRateLimit?: { limit: number; windowSeconds: number; banAfter?: number; banSeconds?: number };
+  autoBanOnGuardrail?: boolean;
+  autoBanOnSpam?: boolean;
 }
 
 export interface CorsOptions {
@@ -42,23 +70,16 @@ export interface CorsOptions {
 }
 
 const DEFAULT_ALLOWED_ENDPOINTS = [
-  '/chat/completions',
-  '/responses',
-  '/messages',
-  '/models',
-  '/systemone',
-  '/images/generations',
-  '/images/edits',
-  '/videos/generations',
-  '/audio/speech',
-  '/audio/transcriptions',
-  '/audio/translations',
+  '/chat/completions', '/responses', '/messages', '/models', '/systemone',
+  '/images/generations', '/images/edits', '/videos/generations',
+  '/audio/speech', '/audio/transcriptions', '/audio/translations',
 ];
 
 export function createZelAIWorker(options: CreateZelAIWorkerOptions = {}) {
   const basePath = normalizePath(options.basePath ?? '/v1');
   const guardrails = options.guardrails === false ? undefined : options.guardrails ?? new Guardrails({ detectPromptInjection: true, detectPII: false });
   const allowed = new Set((options.allowEndpoints ?? DEFAULT_ALLOWED_ENDPOINTS).map(normalizeEndpoint));
+  const defaultBanStore = new MemoryBanStore();
 
   return {
     async fetch(request: Request, env: WorkerEnv = {}, _ctx?: unknown): Promise<Response> {
@@ -67,48 +88,56 @@ export function createZelAIWorker(options: CreateZelAIWorkerOptions = {}) {
 
       try {
         const url = new URL(request.url);
-        if (!url.pathname.startsWith(basePath)) {
-          return json({ error: { message: 'Not found', type: 'not_found_error', code: 'not_found' } }, 404, cors);
-        }
+        if (!url.pathname.startsWith(basePath)) return jsonErr(404, 'not_found_error', 'not_found', 'Not found', cors);
         const endpoint = normalizeEndpoint(url.pathname.slice(basePath.length) || '/');
         if (endpoint === '/health') return json({ ok: true }, 200, cors);
-        if (!allowed.has(endpoint)) {
-          return json({ error: { message: `Endpoint not allowed: ${endpoint}`, type: 'invalid_request_error', code: 'endpoint_not_allowed' } }, 404, cors);
-        }
+        if (!allowed.has(endpoint)) return jsonErr(404, 'invalid_request_error', 'endpoint_not_allowed', `Endpoint not allowed: ${endpoint}`, cors);
 
+        const method = request.method.toUpperCase();
+        if (method !== 'GET' && method !== 'POST') return jsonErr(405, 'invalid_request_error', 'method_not_allowed', 'Method not allowed', cors);
+
+        let body: unknown = undefined;
+        if (method !== 'GET') body = await parseBody(request);
+
+        const ip = getClientIp(request);
         const authToken = getBearer(request);
-        if (options.authenticate) {
-          const ok = await options.authenticate({ request, env, token: authToken });
-          if (!ok) return json({ error: { message: 'Unauthorized', type: 'authentication_error', code: 'unauthorized' } }, 401, cors);
-        } else if (env.WORKER_AUTH_TOKEN) {
-          if (authToken !== env.WORKER_AUTH_TOKEN) {
-            return json({ error: { message: 'Unauthorized', type: 'authentication_error', code: 'unauthorized' } }, 401, cors);
+        const secCtx: WorkerSecurityContext = { request, env, token: authToken, ip, path: endpoint, method, body };
+        secCtx.accountId = await options.hooks?.identifyAccount?.(secCtx);
+        secCtx.apiKeyId = await options.hooks?.identifyApiKey?.(secCtx) ?? (authToken ? hashId(authToken) : undefined);
+
+        const banManager = getBanManager(options, env, defaultBanStore);
+        if (banManager) {
+          const banEval = await banManager.check({ ip, accountId: secCtx.accountId, apiKey: secCtx.apiKeyId, path: endpoint, method, userAgent: request.headers.get('user-agent') ?? undefined });
+          if (!banEval.allowed) {
+            await options.hooks?.onBan?.(banEval, secCtx);
+            return banResponse(banEval, cors);
           }
         }
 
-        const method = request.method.toUpperCase();
-        if (method !== 'GET' && method !== 'POST') {
-          return json({ error: { message: 'Method not allowed', type: 'invalid_request_error', code: 'method_not_allowed' } }, 405, cors);
-        }
-
-        let body: unknown = undefined;
-        if (method !== 'GET') {
-          body = await parseBody(request);
+        if (options.authenticate) {
+          const ok = await options.authenticate({ request, env, token: authToken, ip, accountId: secCtx.accountId, apiKeyId: secCtx.apiKeyId });
+          if (!ok) return jsonErr(401, 'authentication_error', 'unauthorized', 'Unauthorized', cors);
+        } else if (env.WORKER_AUTH_TOKEN) {
+          if (authToken !== env.WORKER_AUTH_TOKEN) return jsonErr(401, 'authentication_error', 'unauthorized', 'Unauthorized', cors);
         }
 
         await options.hooks?.beforeRequest?.(request, body, env);
 
-        let guardrailResult: GuardrailResult | undefined;
         if (guardrails) {
-          guardrailResult = await guardrails.evaluate({ endpoint, body, headers: request.headers }, { request, ip: request.headers.get('cf-connecting-ip') ?? undefined });
-          if (!guardrailResult.ok) return guardrailErrorResponse(guardrailResult, cors);
+          const guardrailResult = await guardrails.evaluate({ endpoint, body, headers: request.headers }, { request, ip, userId: secCtx.accountId });
+          if (!guardrailResult.ok) {
+            if (banManager && options.security !== false && (options.security?.autoBanOnGuardrail ?? true)) {
+              const severity = guardrailResult.violations.some(v => v.severity === 'critical' || v.severity === 'high');
+              if (severity) await banManager.reportSpam({ ip, accountId: secCtx.accountId, apiKey: secCtx.apiKeyId, path: endpoint, method }, 2, 'abuse');
+            }
+            return guardrailErrorResponse(guardrailResult, cors);
+          }
           body = guardrailResult.sanitized ?? body;
         }
 
         const client = resolveClient(options, env);
         const upstreamHeaders = pickUpstreamHeaders(request.headers);
-        const response = await dispatch(client, endpoint, method, body, upstreamHeaders, url.searchParams);
-
+        const response = await dispatch(client, endpoint, method, body, upstreamHeaders);
         const finalResponse = applyCors(response, cors);
         const hooked = await options.hooks?.afterResponse?.(finalResponse, env);
         return hooked ?? finalResponse;
@@ -121,43 +150,51 @@ export function createZelAIWorker(options: CreateZelAIWorkerOptions = {}) {
   };
 }
 
+function getBanManager(options: CreateZelAIWorkerOptions, env: WorkerEnv, fallback: BanStore): BanManager | undefined {
+  if (options.security === false) return undefined;
+  const sec = options.security ?? {};
+  if (sec.banManager) return sec.banManager;
+  const store = sec.banStore ?? (env.BAN_STORE as BanStore | undefined) ?? fallback;
+  return new BanManager({
+    store,
+    ipAccountBinding: sec.ipAccountBinding ?? true,
+    loginPathPatterns: sec.loginPathPatterns,
+    signupPathPatterns: sec.signupPathPatterns,
+    authPathPatterns: sec.authPathPatterns,
+    loginRateLimit: sec.loginRateLimit,
+    signupRateLimit: sec.signupRateLimit,
+    apiRateLimit: sec.apiRateLimit,
+    autoBanOnSpam: sec.autoBanOnSpam ?? true,
+  });
+}
+
 function resolveClient(options: CreateZelAIWorkerOptions, env: WorkerEnv): ZelAI {
   if (options.getClient) return options.getClient(env);
   if (options.client) return options.client;
   return new ZelAI({ apiKey: env.ZELAI_API_KEY, baseURL: env.ZELAI_BASE_URL });
 }
 
-async function dispatch(client: ZelAI, endpoint: string, method: string, body: unknown, headers: Record<string, string>, search: URLSearchParams): Promise<Response> {
+async function dispatch(client: ZelAI, endpoint: string, method: string, body: unknown, headers: Record<string, string>): Promise<Response> {
   const opts = { headers };
   if (endpoint === '/models' && method === 'GET') return json(await client.models.list(opts));
   const m = endpoint.match(/^\/models\/(.+)$/);
   if (m && method === 'GET') return json(await client.models.retrieve(decodeURIComponent(m[1]!), opts));
-
-  if (method !== 'POST') return json({ error: { message: 'Method not allowed', type: 'invalid_request_error', code: 'method_not_allowed' } }, 405);
+  if (method !== 'POST') return jsonErr(405, 'invalid_request_error', 'method_not_allowed', 'Method not allowed');
   const payload = (body ?? {}) as Record<string, unknown>;
-
   switch (endpoint) {
-    case '/chat/completions': {
-      if (payload.stream === true) {
-        const stream = await client.chat.completions.create(payload as any, opts);
-        return sseResponse(stream as AsyncGenerator<unknown>);
-      }
+    case '/chat/completions':
+      if (payload.stream === true) return sseResponse(await client.chat.completions.create(payload as any, opts) as AsyncGenerator<unknown>);
       return json(await client.chat.completions.create(payload as any, opts));
-    }
     case '/responses': return json(await client.responses.create(payload, opts));
     case '/messages': return json(await client.messages.create(payload, opts));
     case '/systemone': return json(await client.systemOne.create(payload as any, opts));
     case '/images/generations': return json(await client.images.generate(payload as any, opts));
     case '/images/edits': return json(await client.images.edit(payload as any, opts));
     case '/videos/generations': return json(await client.videos.generate(payload as any, opts));
-    case '/audio/speech': {
-      const ab = await client.audio.speech.create(payload as any, opts);
-      return new Response(ab, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
-    }
+    case '/audio/speech': return new Response(await client.audio.speech.create(payload as any, opts), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
     case '/audio/transcriptions': return json(await client.audio.transcriptions.create(payload as any, opts));
     case '/audio/translations': return json(await client.audio.translations.create(payload as any, opts));
-    default:
-      return json({ error: { message: `Endpoint not implemented: ${endpoint}`, type: 'invalid_request_error', code: 'endpoint_not_implemented' } }, 404);
+    default: return jsonErr(404, 'invalid_request_error', 'endpoint_not_implemented', `Endpoint not implemented: ${endpoint}`);
   }
 }
 
@@ -166,9 +203,7 @@ function sseResponse(stream: AsyncGenerator<unknown>): Response {
   const rs = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        for await (const chunk of stream) {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
-        }
+        for await (const chunk of stream) controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
         controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         controller.close();
       } catch (err) {
@@ -183,13 +218,12 @@ function sseResponse(stream: AsyncGenerator<unknown>): Response {
 
 async function parseBody(request: Request): Promise<unknown> {
   const ct = request.headers.get('content-type') || '';
-  if (!ct.includes('application/json')) {
-    const text = await request.text();
-    if (!text) return undefined;
-    try { return JSON.parse(text); } catch { throw new ZelAIError('Invalid JSON body', { status: 400, code: 'invalid_json', type: 'invalid_request_error' }); }
+  const text = await request.text();
+  if (!text) return undefined;
+  if (ct.includes('application/json') || ct === '') {
+    try { return JSON.parse(text); } catch (e) { throw new ZelAIError('Invalid JSON body', { status: 400, code: 'invalid_json', type: 'invalid_request_error', cause: e }); }
   }
-  try { return await request.json(); }
-  catch (e) { throw new ZelAIError('Invalid JSON body', { status: 400, code: 'invalid_json', type: 'invalid_request_error', cause: e }); }
+  try { return JSON.parse(text); } catch { throw new ZelAIError('Invalid JSON body', { status: 400, code: 'invalid_json', type: 'invalid_request_error' }); }
 }
 
 function pickUpstreamHeaders(headers: Headers): Record<string, string> {
@@ -207,7 +241,14 @@ function getBearer(request: Request): string | undefined {
   const m = h.match(/^Bearer\s+(.+)$/i);
   return m?.[1];
 }
-
+function getClientIp(request: Request): string | undefined {
+  return request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || undefined;
+}
+function hashId(value: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) { h ^= value.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'h_' + (h >>> 0).toString(16);
+}
 function corsHeaders(cors: CreateZelAIWorkerOptions['cors']): Record<string, string> {
   if (cors === false) return {};
   const c = typeof cors === 'object' ? cors : {};
@@ -218,41 +259,33 @@ function corsHeaders(cors: CreateZelAIWorkerOptions['cors']): Record<string, str
     'Access-Control-Max-Age': String(c.maxAge ?? 86400),
   };
 }
-
 function applyCors(response: Response, cors: Record<string, string>): Response {
   if (!Object.keys(cors).length) return response;
   const h = new Headers(response.headers);
   for (const [k, v] of Object.entries(cors)) h.set(k, v);
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers: h });
 }
-
 function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
 }
-
+function jsonErr(status: number, type: string, code: string, message: string, headers: Record<string, string> = {}, extra: Record<string, unknown> = {}): Response {
+  return json({ error: { message, type, code, ...extra } }, status, headers);
+}
 function errorResponse(err: unknown, cors: Record<string, string>, expose: boolean): Response {
   if (err instanceof ZelAIError) {
     const status = err.status ?? 500;
-    const body = {
-      error: {
-        message: err.message,
-        type: err.type ?? (status >= 500 ? 'api_error' : 'invalid_request_error'),
-        code: err.code,
-        api_key_url: err.apiKeyUrl,
-        retry_after: err.retryAfter,
-        details: err.details,
-        ...(expose ? { cause: err.cause instanceof Error ? err.cause.message : undefined } : {}),
-      },
-    };
-    return json(body, status, cors);
+    return json({ error: { message: err.message, type: err.type ?? (status >= 500 ? 'api_error' : 'invalid_request_error'), code: err.code, api_key_url: err.apiKeyUrl, retry_after: err.retryAfter, details: err.details, ...(expose ? { cause: err.cause instanceof Error ? err.cause.message : undefined } : {}) } }, status, cors);
   }
   const message = expose && err instanceof Error ? err.message : 'Internal server error';
-  return json({ error: { message, type: 'api_error', code: 'internal_error' } }, 500, cors);
+  return jsonErr(500, 'api_error', 'internal_error', message, cors);
 }
-
 function guardrailErrorResponse(result: GuardrailResult, cors: Record<string, string>): Response {
   return json({ error: { message: 'Request blocked by guardrails', type: 'safety_error', code: 'guardrail_blocked', details: { violations: result.violations } } }, 400, cors);
 }
-
+function banResponse(evaluation: BanEvaluation, cors: Record<string, string>): Response {
+  const b = evaluation.banned;
+  const status = b ? 403 : 429;
+  return json({ error: { message: b?.message || 'Access denied', type: 'security_error', code: b ? `banned_${b.subjectType}` : 'rate_limited', details: { ban: b, rateLimit: evaluation.rateLimit, actions: evaluation.actions } } }, status, cors);
+}
 function normalizePath(p: string): string { return '/' + p.replace(/^\/+|\/+$/g, ''); }
 function normalizeEndpoint(p: string): string { return '/' + p.replace(/^\/+|\/+$/g, ''); }

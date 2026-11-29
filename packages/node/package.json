@@ -1,6 +1,6 @@
 {
   "name": "@zelapii/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "ZelAI SDK for Node.js, Cloudflare Workers, and safety guardrails",
   "license": "MIT",
   "type": "module",
@@ -36,6 +36,16 @@
       "require": {
         "types": "./dist/cjs/guardrails.d.ts",
         "default": "./dist/cjs/guardrails.js"
+      }
+    },
+    "./ban": {
+      "import": {
+        "types": "./dist/esm/ban.d.ts",
+        "default": "./dist/esm/ban.js"
+      },
+      "require": {
+        "types": "./dist/cjs/ban.d.ts",
+        "default": "./dist/cjs/ban.js"
       }
     }
   },
