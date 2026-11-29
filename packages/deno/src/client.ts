@@ -16,25 +16,42 @@ import type {
   ZelAIClientOptions,
 } from "./types.ts";
 
-const DEFAULT_BASE_URL = "https://zelapi.eu.cc/v1";
-const DEFAULT_TIMEOUT_MS = 60_000;
+/** Default ZelAI API base URL. */
+export const DEFAULT_BASE_URL = "https://zelapi.eu.cc/v1";
+/** Default request timeout in milliseconds. */
+export const DEFAULT_TIMEOUT_MS = 60_000;
 
+/** ZelAI API client for Deno/TypeScript. */
 export class ZelAI {
+  /** API key used for authenticated requests. */
   readonly apiKey?: string;
+  /** Normalized base URL for API requests. */
   readonly baseURL: string;
+  /** Default timeout in milliseconds. */
   readonly timeoutMs: number;
+  /** Fetch implementation used by the client. */
   readonly fetchImpl: typeof fetch;
+  /** Default headers included in every request. */
   readonly defaultHeaders: Record<string, string>;
 
+  /** Models API resource. */
   readonly models: ModelsResource;
+  /** Chat API resource. */
   readonly chat: ChatResource;
+  /** Responses API resource. */
   readonly responses: ResponsesResource;
+  /** Messages API resource. */
   readonly messages: MessagesResource;
+  /** System One API resource. */
   readonly systemOne: SystemOneResource;
+  /** Images API resource. */
   readonly images: ImagesResource;
+  /** Videos API resource. */
   readonly videos: VideosResource;
+  /** Audio API resource. */
   readonly audio: AudioResource;
 
+  /** Creates a new ZelAI client. */
   constructor(options: ZelAIClientOptions = {}) {
     this.apiKey = options.apiKey ?? readEnvApiKey();
     this.baseURL = normalizeBaseURL(options.baseURL ?? DEFAULT_BASE_URL);
@@ -53,13 +70,21 @@ export class ZelAI {
     this.audio = new AudioResource(this);
   }
 
+  /** Sends a request to the ZelAI API and returns parsed response data. */
   async request<T>(path: string, init: {
+    /** HTTP method. */
     method?: string;
+    /** Request body, JSON-serialized when provided. */
     body?: unknown;
+    /** Query parameters. */
     query?: Record<string, string | number | boolean | undefined>;
+    /** Additional headers. */
     headers?: Record<string, string>;
+    /** Abort signal. */
     signal?: AbortSignal;
+    /** Per-request timeout in milliseconds. */
     timeoutMs?: number;
+    /** Return raw Response instead of parsed body. */
     raw?: boolean;
   } = {}): Promise<T> {
     const url = buildURL(this.baseURL, path, init.query);
@@ -91,10 +116,15 @@ export class ZelAI {
     }
   }
 
+  /** Sends a streaming request and returns an SSE async generator. */
   async requestStream<T>(path: string, init: {
+    /** Request body, JSON-serialized when provided. */
     body?: unknown;
+    /** Additional headers. */
     headers?: Record<string, string>;
+    /** Abort signal. */
     signal?: AbortSignal;
+    /** Per-request timeout in milliseconds. */
     timeoutMs?: number;
   } = {}): Promise<AsyncGenerator<T>> {
     const response = await this.request<Response>(path, {
@@ -109,20 +139,29 @@ export class ZelAI {
   }
 }
 
+/** Resource for model catalog endpoints. */
 export class ModelsResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Lists available models. */
   list(options?: RequestOptions): Promise<ModelList> {
     return this.client.request<ModelList>("/models", { method: "GET", ...options });
   }
+  /** Retrieves a model by ID. */
   retrieve(model: string, options?: RequestOptions): Promise<unknown> {
     return this.client.request(`/models/${encodeURIComponent(model)}`, { method: "GET", ...options });
   }
 }
 
+/** Resource for chat completion endpoints. */
 export class ChatCompletionsResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Creates a streaming chat completion. */
   create(params: ChatCompletionCreateParams & { stream: true }, options?: RequestOptions): Promise<AsyncGenerator<ChatCompletionChunk>>;
+  /** Creates a non-streaming chat completion. */
   create(params: ChatCompletionCreateParams & { stream?: false }, options?: RequestOptions): Promise<ChatCompletion>;
+  /** Creates a chat completion. */
   create(params: ChatCompletionCreateParams, options?: RequestOptions): Promise<ChatCompletion | AsyncGenerator<ChatCompletionChunk>>;
   create(params: ChatCompletionCreateParams, options?: RequestOptions) {
     if (params.stream) return this.client.requestStream<ChatCompletionChunk>("/chat/completions", { body: params, ...options });
@@ -130,53 +169,77 @@ export class ChatCompletionsResource {
   }
 }
 
+/** Resource for chat endpoints. */
 export class ChatResource {
+  /** Chat completions resource. */
   readonly completions: ChatCompletionsResource;
+  /** Creates a chat resource. */
   constructor(client: ZelAI) { this.completions = new ChatCompletionsResource(client); }
 }
 
+/** Resource for responses endpoints. */
 export class ResponsesResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Creates a response. */
   create(params: Record<string, unknown>, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/responses", { method: "POST", body: params, ...options });
   }
 }
 
+/** Resource for messages endpoints. */
 export class MessagesResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Creates a message. */
   create(params: Record<string, unknown>, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/messages", { method: "POST", body: params, ...options });
   }
 }
 
+/** Resource for System One endpoints. */
 export class SystemOneResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Creates a System One decision response. */
   create(params: SystemOneCreateParams, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/systemone", { method: "POST", body: params, ...options });
   }
 }
 
+/** Resource for image endpoints. */
 export class ImagesResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Generates an image. */
   generate(params: ImageGenerationParams, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/images/generations", { method: "POST", body: params, ...options });
   }
+  /** Edits an image. */
   edit(params: ImageEditParams, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/images/edits", { method: "POST", body: params, ...options });
   }
 }
 
+/** Resource for video endpoints. */
 export class VideosResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Generates a video. */
   generate(params: VideoGenerationParams, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/videos/generations", { method: "POST", body: params, ...options });
   }
 }
 
+/** Resource for audio endpoints. */
 export class AudioResource {
+  /** Speech generation resource. */
   readonly speech: AudioSpeechResource;
+  /** Audio transcription resource. */
   readonly transcriptions: AudioTranscriptionsResource;
+  /** Audio translation resource. */
   readonly translations: AudioTranslationsResource;
+  /** Creates an audio resource. */
   constructor(client: ZelAI) {
     this.speech = new AudioSpeechResource(client);
     this.transcriptions = new AudioTranscriptionsResource(client);
@@ -184,8 +247,11 @@ export class AudioResource {
   }
 }
 
+/** Resource for speech synthesis. */
 export class AudioSpeechResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Generates speech audio and returns an ArrayBuffer. */
   async create(params: AudioSpeechParams, options?: RequestOptions): Promise<ArrayBuffer> {
     const response = await this.client.request<Response>("/audio/speech", { method: "POST", body: params, raw: true, ...options });
     try { return await response.arrayBuffer(); }
@@ -193,15 +259,21 @@ export class AudioSpeechResource {
   }
 }
 
+/** Resource for audio transcriptions. */
 export class AudioTranscriptionsResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Creates an audio transcription. */
   create(params: AudioTranscriptionParams, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/audio/transcriptions", { method: "POST", body: params, ...options });
   }
 }
 
+/** Resource for audio translations. */
 export class AudioTranslationsResource {
+  /** Creates the resource. */
   constructor(private readonly client: ZelAI) {}
+  /** Creates an audio translation. */
   create(params: AudioTranslationParams, options?: RequestOptions): Promise<unknown> {
     return this.client.request("/audio/translations", { method: "POST", body: params, ...options });
   }

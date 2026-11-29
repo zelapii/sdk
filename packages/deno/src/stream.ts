@@ -1,6 +1,13 @@
 import { ZelAIError } from "./errors.ts";
 import type { ChatCompletionChunk } from "./types.ts";
 
+/**
+ * Parses a Server-Sent Events (SSE) response into typed JSON events.
+ *
+ * @typeParam T - Parsed event type, defaults to ChatCompletionChunk.
+ * @param response - Fetch Response with an SSE body.
+ * @returns Async generator yielding parsed SSE events until `[DONE]`.
+ */
 export async function* parseSSE<T = ChatCompletionChunk>(response: Response): AsyncGenerator<T> {
   if (!response.body) return;
   const reader = response.body.getReader();

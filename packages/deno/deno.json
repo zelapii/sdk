@@ -1,6 +1,6 @@
 {
   "name": "@zelapi/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "exports": "./mod.ts",
   "tasks": {
     "check": "deno check mod.ts",
@@ -13,5 +13,7 @@
       "dom"
     ]
   },
-  "license": "MIT"
+  "license": "MIT",
+  "description": "Official Deno/TypeScript SDK for the ZelAI OpenAI-compatible API.",
+  "repository": "https://github.com/zelapii/zelapi-sdk"
 }
