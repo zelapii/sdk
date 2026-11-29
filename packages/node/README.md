@@ -78,6 +78,23 @@ class KVBanStore implements BanStore {
 }
 ```
 
+## Retry: `@zelapii/sdk/retry`
+
+```ts
+import { withRetry } from '@zelapii/sdk/retry';
+
+const data = await withRetry(() => client.models.list(), {
+  attempts: 2, // minimal 2, default 2
+  delayMs: 250,
+});
+
+try {
+  await withRetry(() => client.chat.completions.create(params), { attempts: 3 });
+} catch (e) {
+  // setelah semua percobaan gagal, error terakhir dilempar; handle di sini.
+}
+```
+
 ## Error handling
 
 `ZelAIError` fields: `status, code, type, message, apiKeyUrl, retryAfter, details, headers, body, cause`.

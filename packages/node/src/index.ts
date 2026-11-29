@@ -4,6 +4,7 @@ export { parseSSE } from './stream.js';
 export { Guardrails } from './guardrails.js';
 export { createZelAIWorker } from './worker.js';
 export { BanManager, MemoryBanStore, assertNotBanned } from './ban.js';
+export { withRetry, createRetry } from './retry.js';
 export type {
   AudioSpeechParams,
   AudioTranscriptionParams,
@@ -31,6 +32,7 @@ export type {
 export type { GuardrailAction, GuardrailContext, GuardrailInput, GuardrailResult, GuardrailRule, GuardrailSeverity, GuardrailViolation, GuardrailsOptions } from './guardrails.js';
 export type { CorsOptions, CreateZelAIWorkerOptions, WorkerAuthContext, WorkerEnv, WorkerHooks, WorkerSecurityContext, WorkerSecurityOptions } from './worker.js';
 export type { BanCheckResult, BanDecisionContext, BanEvaluation, BanManagerOptions, BanReason, BanRecord, BanStore, BanSubjectType, RateLimitResult } from './ban.js';
+export type { RetryOptions, RetryResult } from './retry.js';
 
 import { ZelAI } from './client.js';
 export default ZelAI;
