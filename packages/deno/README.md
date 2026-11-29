@@ -7,7 +7,7 @@ SDK Deno/TypeScript untuk [ZelAI](https://zelapi.eu.cc) OpenAI-compatible API.
 ```ts
 import ZelAI from "./mod.ts";
 // atau dari URL/JSR setelah dipublish:
-// import ZelAI from "jsr:@zelai/sdk";
+// import ZelAI from "jsr:@zelailabs/sdk";
 ```
 
 ## Quickstart

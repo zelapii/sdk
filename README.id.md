@@ -35,7 +35,7 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
 ├── package.json               # npm workspace root
 ├── package-lock.json
 └── packages/
-    ├── node/                  # @zelai/sdk (TypeScript/Node.js)
+    ├── node/                  # @zelailabs/sdk (TypeScript/Node.js)
     │   ├── src/
     │   ├── scripts/
     │   ├── package.json
@@ -57,10 +57,10 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
 
 | Paket | Path | Registry/Import | Status |
 |---|---|---|---|
-| Node.js / TypeScript | `packages/node` | `@zelai/sdk` | Build + typecheck |
+| Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
 | Python | `packages/python` | `zelai-sdk` | Pytest |
 | Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
-| Deno | `packages/deno` | lokal `./mod.ts` / target publish `jsr:@zelai/sdk` | Deno tests |
+| Deno | `packages/deno` | lokal `./mod.ts` / target publish `jsr:@zelailabs/sdk` | Deno tests |
 
 ## Arsitektur
 
@@ -68,7 +68,7 @@ Monorepo ini memisahkan implementasi per bahasa, tetapi menjaga permukaan API te
 
 ```mermaid
 flowchart TB
-    User[Aplikasi / Kode User] --> Node[Node SDK\n@zelai/sdk]
+    User[Aplikasi / Kode User] --> Node[Node SDK\n@zelailabs/sdk]
     User --> Py[Python SDK\nzelai-sdk]
     User --> Go[Go SDK\nzelai-sdk-go]
     User --> Deno[Deno SDK\nmod.ts]
@@ -175,7 +175,7 @@ flowchart TD
 ### Node.js
 
 ```bash
-npm install @zelai/sdk
+npm install @zelailabs/sdk
 ```
 
 ### Python
@@ -194,7 +194,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 
 ```ts
 import ZelAI from "./packages/deno/mod.ts";
-// Setelah publish: import ZelAI from "jsr:@zelai/sdk";
+// Setelah publish: import ZelAI from "jsr:@zelailabs/sdk";
 ```
 
 ## Quickstart per Bahasa
@@ -202,7 +202,7 @@ import ZelAI from "./packages/deno/mod.ts";
 ### Node.js / TypeScript
 
 ```ts
-import ZelAI, { ZelAIError } from '@zelai/sdk';
+import ZelAI, { ZelAIError } from '@zelailabs/sdk';
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY, // opsional untuk model keyless

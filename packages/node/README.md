@@ -1,11 +1,11 @@
-# @zelai/sdk
+# @zelailabs/sdk
 
 TypeScript/Node.js SDK untuk [ZelAI](https://zelapi.eu.cc) — API OpenAI-compatible dengan base URL tunggal.
 
 ## Install
 
 ```bash
-npm install @zelai/sdk
+npm install @zelailabs/sdk
 ```
 
 > Butuh Node.js 18+ (built-in `fetch`). Untuk Node lama, pass `fetch` custom.
@@ -13,7 +13,7 @@ npm install @zelai/sdk
 ## Quickstart
 
 ```ts
-import ZelAI from '@zelai/sdk';
+import ZelAI from '@zelailabs/sdk';
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY, // opsional untuk model keyless
@@ -30,7 +30,7 @@ console.log(completion.choices[0]?.message?.content);
 ## Konfigurasi
 
 ```ts
-import { ZelAI } from '@zelai/sdk';
+import { ZelAI } from '@zelailabs/sdk';
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY,      // default: process.env.ZELAI_API_KEY
@@ -122,7 +122,7 @@ await client.audio.translations.create({ model: 'whisper-1', file: 'data:audio/m
 ## Error Handling
 
 ```ts
-import { ZelAI, ZelAIError } from '@zelai/sdk';
+import { ZelAI, ZelAIError } from '@zelailabs/sdk';
 
 const client = new ZelAI();
 

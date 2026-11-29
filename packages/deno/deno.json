@@ -1,5 +1,5 @@
 {
-  "name": "@zelai/sdk",
+  "name": "@zelailabs/sdk",
   "version": "0.1.0",
   "exports": "./mod.ts",
   "tasks": {
@@ -8,6 +8,9 @@
   },
   "compilerOptions": {
     "strict": true,
-    "lib": ["deno.window", "dom"]
+    "lib": [
+      "deno.window",
+      "dom"
+    ]
   }
 }

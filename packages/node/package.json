@@ -1,5 +1,5 @@
 {
-  "name": "@zelai/sdk",
+  "name": "@zelailabs/sdk",
   "version": "0.1.0",
   "description": "Official-style TypeScript/Node.js SDK for the ZelAI OpenAI-compatible API",
   "license": "MIT",
@@ -46,5 +46,13 @@
   ],
   "devDependencies": {
     "typescript": "^5.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zelapii/zelapi-sdk.git",
+    "directory": "packages/node"
   }
 }

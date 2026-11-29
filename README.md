@@ -35,7 +35,7 @@ Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. Th
 ├── package.json               # npm workspace root
 ├── package-lock.json
 └── packages/
-    ├── node/                  # @zelai/sdk (TypeScript/Node.js)
+    ├── node/                  # @zelailabs/sdk (TypeScript/Node.js)
     │   ├── src/
     │   ├── scripts/
     │   ├── package.json
@@ -57,10 +57,10 @@ Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. Th
 
 | Package | Path | Registry/Import | Status |
 |---|---|---|---|
-| Node.js / TypeScript | `packages/node` | `@zelai/sdk` | Build + typecheck |
+| Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
 | Python | `packages/python` | `zelai-sdk` | Pytest |
 | Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
-| Deno | `packages/deno` | local `./mod.ts` / publish target `jsr:@zelai/sdk` | Deno tests |
+| Deno | `packages/deno` | local `./mod.ts` / publish target `jsr:@zelailabs/sdk` | Deno tests |
 
 ## Architecture
 
@@ -68,7 +68,7 @@ The monorepo keeps language-specific implementations isolated while sharing the 
 
 ```mermaid
 flowchart TB
-    User[Application / User Code] --> Node[Node SDK\n@zelai/sdk]
+    User[Application / User Code] --> Node[Node SDK\n@zelailabs/sdk]
     User --> Py[Python SDK\nzelai-sdk]
     User --> Go[Go SDK\nzelai-sdk-go]
     User --> Deno[Deno SDK\nmod.ts]
@@ -175,7 +175,7 @@ flowchart TD
 ### Node.js
 
 ```bash
-npm install @zelai/sdk
+npm install @zelailabs/sdk
 ```
 
 ### Python
@@ -194,7 +194,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 
 ```ts
 import ZelAI from "./packages/deno/mod.ts";
-// After publishing: import ZelAI from "jsr:@zelai/sdk";
+// After publishing: import ZelAI from "jsr:@zelailabs/sdk";
 ```
 
 ## Quickstart by Language
@@ -202,7 +202,7 @@ import ZelAI from "./packages/deno/mod.ts";
 ### Node.js / TypeScript
 
 ```ts
-import ZelAI, { ZelAIError } from '@zelai/sdk';
+import ZelAI, { ZelAIError } from '@zelailabs/sdk';
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY, // optional for keyless models
@@ -321,7 +321,7 @@ try {
 ### Node.js
 
 ```ts
-import { ZelAIError } from '@zelai/sdk';
+import { ZelAIError } from '@zelailabs/sdk';
 try { /* ... */ } catch (e) {
   if (e instanceof ZelAIError) {
     console.error(e.status, e.code, e.type, e.apiKeyUrl, e.retryAfter, e.message);
