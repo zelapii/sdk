@@ -2,7 +2,7 @@
 
 [English](README.md) | [Bahasa Indonesia](README.id.md)
 
-Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. This repository contains Node.js/TypeScript, Python, Go, and Deno SDKs with a consistent resource model, typed/structured errors, and streaming support.
+Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. This repository contains Node.js/TypeScript, Go, and Deno SDKs with a consistent resource model, typed/structured errors, and streaming support.
 
 > **Base URL:** `https://zelapi.eu.cc/v1`  
 > **API style:** OpenAI-compatible endpoints with ZelAI-specific extensions  
@@ -40,10 +40,6 @@ Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. Th
     │   ├── scripts/
     │   ├── package.json
     │   └── tsconfig*.json
-    ├── python/                # zelai-sdk (Python)
-    │   ├── src/zelai/
-    │   ├── tests/
-    │   └── pyproject.toml
     ├── go/                    # github.com/zelai/zelai-sdk-go
     │   ├── go.mod
     │   └── zelai/
@@ -58,7 +54,6 @@ Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. Th
 | Package | Path | Registry/Import | Status |
 |---|---|---|---|
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
-| Python | `packages/python` | `zelai-sdk` | Pytest |
 | Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
 | Deno | `packages/deno` | local `./mod.ts` / publish target `jsr:@zelapi/sdk` | Deno tests |
 
@@ -69,17 +64,14 @@ The monorepo keeps language-specific implementations isolated while sharing the 
 ```mermaid
 flowchart TB
     User[Application / User Code] --> Node[Node SDK\n@zelailabs/sdk]
-    User --> Py[Python SDK\nzelai-sdk]
     User --> Go[Go SDK\nzelai-sdk-go]
     User --> Deno[Deno SDK\nmod.ts]
 
     Node --> CoreN[Client + Resources + Errors + SSE]
-    Py --> CoreP[Client + Resources + Errors + SSE]
     Go --> CoreG[Client + Services + Errors + SSE]
     Deno --> CoreD[Client + Resources + Errors + SSE]
 
     CoreN --> API[ZelAI API\nhttps://zelapi.eu.cc/v1]
-    CoreP --> API
     CoreG --> API
     CoreD --> API
 
@@ -178,12 +170,6 @@ flowchart TD
 npm install @zelailabs/sdk
 ```
 
-### Python
-
-```bash
-pip install zelai-sdk
-```
-
 ### Go
 
 ```bash
@@ -220,25 +206,6 @@ try {
   }
   throw err;
 }
-```
-
-### Python
-
-```python
-import os
-from zelai import ZelAI, ZelAIError
-
-client = ZelAI(api_key=os.getenv("ZELAI_API_KEY"))
-
-try:
-    resp = client.chat.completions.create(
-        model="deepseek-v4.1-flash-free",
-        messages=[{"role": "user", "content": "Hello from ZelAI!"}],
-    )
-    print(resp["choices"][0]["message"]["content"])
-except ZelAIError as e:
-    print(e.status, e.code, e.retry_after, e.message)
-    raise
 ```
 
 ### Go
@@ -292,19 +259,19 @@ try {
 
 ## API Coverage
 
-| Resource | Node | Python | Go | Deno | Endpoint |
-|---|---:|---:|---:|---:|---|
-| Models | ✅ | ✅ | ✅ | ✅ | `/models`, `/models/{id}` |
-| Chat Completions | ✅ | ✅ | ✅ | ✅ | `/chat/completions` |
-| Chat Streaming (SSE) | ✅ | ✅ | ✅ | ✅ | `/chat/completions` |
-| Responses | ✅ | ✅ | ✅ | ✅ | `/responses` |
-| Messages | ✅ | ✅ | ✅ | ✅ | `/messages` |
-| System One | ✅ | ✅ | ✅ | ✅ | `/systemone` |
-| Images Generate/Edit | ✅ | ✅ | ✅ | ✅ | `/images/generations`, `/images/edits` |
-| Videos Generate | ✅ | ✅ | ✅ | ✅ | `/videos/generations` |
-| Audio Speech | ✅ | ✅ | ✅ | ✅ | `/audio/speech` |
-| Audio Transcriptions | ✅ | ✅ | ✅ | ✅ | `/audio/transcriptions` |
-| Audio Translations | ✅ | ✅ | ✅ | ✅ | `/audio/translations` |
+| Resource | Node | Go | Deno | Endpoint |
+|---|---:|---:|---:|---|
+| Models | ✅ | ✅ | ✅ | `/models`, `/models/{id}` |
+| Chat Completions | ✅ | ✅ | ✅ | `/chat/completions` |
+| Chat Streaming (SSE) | ✅ | ✅ | ✅ | `/chat/completions` |
+| Responses | ✅ | ✅ | ✅ | `/responses` |
+| Messages | ✅ | ✅ | ✅ | `/messages` |
+| System One | ✅ | ✅ | ✅ | `/systemone` |
+| Images Generate/Edit | ✅ | ✅ | ✅ | `/images/generations`, `/images/edits` |
+| Videos Generate | ✅ | ✅ | ✅ | `/videos/generations` |
+| Audio Speech | ✅ | ✅ | ✅ | `/audio/speech` |
+| Audio Transcriptions | ✅ | ✅ | ✅ | `/audio/transcriptions` |
+| Audio Translations | ✅ | ✅ | ✅ | `/audio/translations` |
 
 > Note: Some endpoints may return upstream-not-configured errors (e.g. 501) depending on current ZelAI upstream configuration. SDKs should surface those as normal API errors.
 
@@ -329,15 +296,6 @@ try { /* ... */ } catch (e) {
 }
 ```
 
-### Python
-
-```python
-from zelai import ZelAIError
-try: ...
-except ZelAIError as e:
-    print(e.status, e.code, e.type, e.api_key_url, e.retry_after, e.message)
-```
-
 ### Go
 
 ```go
@@ -356,20 +314,19 @@ if (err instanceof ZelAIError) console.error(err.status, err.code, err.apiKeyUrl
 
 ## Configuration
 
-| Option | Node | Python | Go | Deno | Notes |
-|---|---|---|---|---|---|
-| API key | `apiKey` | `api_key` | `Config.APIKey` | `apiKey` | Env: `ZELAI_API_KEY` |
-| Base URL | `baseURL` | `base_url` | `Config.BaseURL` | `baseURL` | Default `https://zelapi.eu.cc/v1` |
-| Timeout | `timeoutMs` | `timeout` | HTTP client/context | `timeoutMs` | Per-client or per-request |
-| Custom headers | `defaultHeaders` | `default_headers` | `DefaultHeader` | `defaultHeaders` | Merged with request headers |
-| Custom HTTP client/fetch | `fetch` | `http_client` | `HTTPClient` | `fetch` | Useful for tests/proxies |
+| Option | Node | Go | Deno | Notes |
+|---|---|---|---|---|
+| API key | `apiKey` | `Config.APIKey` | `apiKey` | Env: `ZELAI_API_KEY` |
+| Base URL | `baseURL` | `Config.BaseURL` | `baseURL` | Default `https://zelapi.eu.cc/v1` |
+| Timeout | `timeoutMs` | HTTP client/context | `timeoutMs` | Per-client or per-request |
+| Custom headers | `defaultHeaders` | `DefaultHeader` | `defaultHeaders` | Merged with request headers |
+| Custom HTTP client/fetch | `fetch` | `HTTPClient` | `fetch` | Useful for tests/proxies |
 
 ## Development & Testing
 
 ### Prerequisites
 
 - Node.js 18+ and npm
-- Python 3.10+ (or project-compatible) with `pytest`, `httpx`
 - Go 1.21+
 - Deno 1.x/2.x (for Deno package tests)
 
@@ -380,9 +337,6 @@ if (err instanceof ZelAIError) console.error(err.status, err.code, err.apiKeyUrl
 npm install
 npm run typecheck
 npm run build
-
-# Python tests
-PYTHONPATH=packages/python/src python3 -m pytest -q packages/python/tests
 
 # Go tests
 cd packages/go && GOPATH=/tmp/go GOCACHE=/tmp/go-build go test ./...

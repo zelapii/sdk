@@ -8,9 +8,8 @@
     "build": "npm run build -w @zelailabs/sdk",
     "typecheck": "npm run typecheck -w @zelailabs/sdk",
     "test:node": "npm run typecheck -w @zelailabs/sdk",
-    "test:python": "cd packages/python && python -m pytest -q",
     "test:go": "cd packages/go && go test ./...",
     "test:deno": "cd packages/deno && deno test --allow-net",
-    "test": "npm run test:node && npm run test:python && npm run test:go"
+    "test": "npm run test:node && npm run test:go"
   }
 }

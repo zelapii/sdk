@@ -2,7 +2,7 @@
 
 [English](README.md) | [Bahasa Indonesia](README.id.md)
 
-Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repository ini berisi SDK Node.js/TypeScript, Python, Go, dan Deno dengan model resource yang konsisten, error handling terstruktur, dan dukungan streaming.
+Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repository ini berisi SDK Node.js/TypeScript, Go, dan Deno dengan model resource yang konsisten, error handling terstruktur, dan dukungan streaming.
 
 > **Base URL:** `https://zelapi.eu.cc/v1`  
 > **Gaya API:** Endpoint kompatibel OpenAI dengan ekstensi ZelAI  
@@ -40,10 +40,6 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
     │   ├── scripts/
     │   ├── package.json
     │   └── tsconfig*.json
-    ├── python/                # zelai-sdk (Python)
-    │   ├── src/zelai/
-    │   ├── tests/
-    │   └── pyproject.toml
     ├── go/                    # github.com/zelai/zelai-sdk-go
     │   ├── go.mod
     │   └── zelai/
@@ -58,7 +54,6 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
 | Paket | Path | Registry/Import | Status |
 |---|---|---|---|
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
-| Python | `packages/python` | `zelai-sdk` | Pytest |
 | Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
 | Deno | `packages/deno` | lokal `./mod.ts` / target publish `jsr:@zelapi/sdk` | Deno tests |
 
@@ -69,17 +64,14 @@ Monorepo ini memisahkan implementasi per bahasa, tetapi menjaga permukaan API te
 ```mermaid
 flowchart TB
     User[Aplikasi / Kode User] --> Node[Node SDK\n@zelailabs/sdk]
-    User --> Py[Python SDK\nzelai-sdk]
     User --> Go[Go SDK\nzelai-sdk-go]
     User --> Deno[Deno SDK\nmod.ts]
 
     Node --> CoreN[Client + Resources + Errors + SSE]
-    Py --> CoreP[Client + Resources + Errors + SSE]
     Go --> CoreG[Client + Services + Errors + SSE]
     Deno --> CoreD[Client + Resources + Errors + SSE]
 
     CoreN --> API[ZelAI API\nhttps://zelapi.eu.cc/v1]
-    CoreP --> API
     CoreG --> API
     CoreD --> API
 
@@ -178,12 +170,6 @@ flowchart TD
 npm install @zelailabs/sdk
 ```
 
-### Python
-
-```bash
-pip install zelai-sdk
-```
-
 ### Go
 
 ```bash
@@ -220,25 +206,6 @@ try {
   }
   throw err;
 }
-```
-
-### Python
-
-```python
-import os
-from zelai import ZelAI, ZelAIError
-
-client = ZelAI(api_key=os.getenv("ZELAI_API_KEY"))
-
-try:
-    resp = client.chat.completions.create(
-        model="deepseek-v4.1-flash-free",
-        messages=[{"role": "user", "content": "Halo dari ZelAI!"}],
-    )
-    print(resp["choices"][0]["message"]["content"])
-except ZelAIError as e:
-    print(e.status, e.code, e.retry_after, e.message)
-    raise
 ```
 
 ### Go
@@ -292,19 +259,19 @@ try {
 
 ## Cakupan API
 
-| Resource | Node | Python | Go | Deno | Endpoint |
-|---|---:|---:|---:|---:|---|
-| Models | ✅ | ✅ | ✅ | ✅ | `/models`, `/models/{id}` |
-| Chat Completions | ✅ | ✅ | ✅ | ✅ | `/chat/completions` |
-| Chat Streaming (SSE) | ✅ | ✅ | ✅ | ✅ | `/chat/completions` |
-| Responses | ✅ | ✅ | ✅ | ✅ | `/responses` |
-| Messages | ✅ | ✅ | ✅ | ✅ | `/messages` |
-| System One | ✅ | ✅ | ✅ | ✅ | `/systemone` |
-| Images Generate/Edit | ✅ | ✅ | ✅ | ✅ | `/images/generations`, `/images/edits` |
-| Videos Generate | ✅ | ✅ | ✅ | ✅ | `/videos/generations` |
-| Audio Speech | ✅ | ✅ | ✅ | ✅ | `/audio/speech` |
-| Audio Transcriptions | ✅ | ✅ | ✅ | ✅ | `/audio/transcriptions` |
-| Audio Translations | ✅ | ✅ | ✅ | ✅ | `/audio/translations` |
+| Resource | Node | Go | Deno | Endpoint |
+|---|---:|---:|---:|---|
+| Models | ✅ | ✅ | ✅ | `/models`, `/models/{id}` |
+| Chat Completions | ✅ | ✅ | ✅ | `/chat/completions` |
+| Chat Streaming (SSE) | ✅ | ✅ | ✅ | `/chat/completions` |
+| Responses | ✅ | ✅ | ✅ | `/responses` |
+| Messages | ✅ | ✅ | ✅ | `/messages` |
+| System One | ✅ | ✅ | ✅ | `/systemone` |
+| Images Generate/Edit | ✅ | ✅ | ✅ | `/images/generations`, `/images/edits` |
+| Videos Generate | ✅ | ✅ | ✅ | `/videos/generations` |
+| Audio Speech | ✅ | ✅ | ✅ | `/audio/speech` |
+| Audio Transcriptions | ✅ | ✅ | ✅ | `/audio/transcriptions` |
+| Audio Translations | ✅ | ✅ | ✅ | `/audio/translations` |
 
 > Catatan: Beberapa endpoint bisa mengembalikan error upstream-not-configured (mis. 501) tergantung konfigurasi upstream ZelAI saat ini. SDK akan menampilkan itu sebagai API error normal.
 
@@ -320,20 +287,19 @@ try {
 
 ## Konfigurasi
 
-| Opsi | Node | Python | Go | Deno | Catatan |
-|---|---|---|---|---|---|
-| API key | `apiKey` | `api_key` | `Config.APIKey` | `apiKey` | Env: `ZELAI_API_KEY` |
-| Base URL | `baseURL` | `base_url` | `Config.BaseURL` | `baseURL` | Default `https://zelapi.eu.cc/v1` |
-| Timeout | `timeoutMs` | `timeout` | HTTP client/context | `timeoutMs` | Per-client atau per-request |
-| Custom headers | `defaultHeaders` | `default_headers` | `DefaultHeader` | `defaultHeaders` | Digabung dengan request headers |
-| Custom HTTP client/fetch | `fetch` | `http_client` | `HTTPClient` | `fetch` | Berguna untuk test/proxy |
+| Opsi | Node | Go | Deno | Catatan |
+|---|---|---|---|---|
+| API key | `apiKey` | `Config.APIKey` | `apiKey` | Env: `ZELAI_API_KEY` |
+| Base URL | `baseURL` | `Config.BaseURL` | `baseURL` | Default `https://zelapi.eu.cc/v1` |
+| Timeout | `timeoutMs` | HTTP client/context | `timeoutMs` | Per-client atau per-request |
+| Custom headers | `defaultHeaders` | `DefaultHeader` | `defaultHeaders` | Digabung dengan request headers |
+| Custom HTTP client/fetch | `fetch` | `HTTPClient` | `fetch` | Berguna untuk test/proxy |
 
 ## Development & Testing
 
 ### Prasyarat
 
 - Node.js 18+ dan npm
-- Python 3.10+ (atau kompatibel project) dengan `pytest`, `httpx`
 - Go 1.21+
 - Deno 1.x/2.x (untuk test paket Deno)
 
@@ -344,9 +310,6 @@ try {
 npm install
 npm run typecheck
 npm run build
-
-# Python tests
-PYTHONPATH=packages/python/src python3 -m pytest -q packages/python/tests
 
 # Go tests
 cd packages/go && GOPATH=/tmp/go GOCACHE=/tmp/go-build go test ./...
