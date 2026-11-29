@@ -45,8 +45,6 @@ func NewClient(cfg Config) *Client {
 
 	httpClient := &http.Client{}
 	if cfg.HTTPClient != nil {
-		// allow custom wrapper implementing Do(*http.Request)-like behavior via adapter is not needed;
-		// Config.HTTPClient kept for future; prefer standard client through type assertion below.
 		if hc, ok := any(cfg.HTTPClient).(*http.Client); ok {
 			httpClient = hc
 		}
@@ -280,7 +278,11 @@ func (s *AudioService) Speech(ctx context.Context, req AudioSpeechRequest) ([]by
 		return nil, err
 	}
 	defer resp.Body.Close()
-	return io.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("zelai: read audio response: %w", err)
+	}
+	return data, nil
 }
 
 func (s *AudioService) Transcription(ctx context.Context, req AudioTranscriptionRequest) (map[string]any, error) {

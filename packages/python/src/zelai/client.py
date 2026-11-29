@@ -12,18 +12,33 @@ from .errors import ZelAIError
 class _SyncStream:
     def __init__(self, response_cm: Any):
         self._response_cm = response_cm
-        self._response = response_cm.__enter__()
+        try:
+            self._response = response_cm.__enter__()
+        except Exception as e:
+            raise _wrap_transport_error(e) from e
 
     def __iter__(self) -> Iterator[dict[str, Any]]:
         if self._response.status_code >= 400:
-            self._response.read()
-            body = _safe_json(self._response)
-            raise ZelAIError.from_response(self._response.status_code, body, self._response.headers)
-        for item in iter_sse_lines(self._response.iter_lines()):
-            yield item
+            try:
+                self._response.read()
+            except Exception as e:
+                self.close()
+                raise ZelAIError("Failed to read error response", cause=e) from e
+            body = _safe_body(self._response)
+            err = ZelAIError.from_response(self._response.status_code, body, self._response.headers)
+            self.close()
+            raise err
+        try:
+            for item in iter_sse_lines(self._response.iter_lines()):
+                yield item
+        finally:
+            self.close()
 
     def close(self) -> None:
-        self._response_cm.__exit__(None, None, None)
+        try:
+            self._response_cm.__exit__(None, None, None)
+        except Exception:
+            pass
 
     def __enter__(self) -> "_SyncStream":
         return self
@@ -39,24 +54,40 @@ class _AsyncStream:
 
     async def _ensure(self) -> Any:
         if self._response is None:
-            self._response = await self._response_cm.__aenter__()
+            try:
+                self._response = await self._response_cm.__aenter__()
+            except Exception as e:
+                raise _wrap_transport_error(e) from e
             if self._response.status_code >= 400:
-                await self._response.aread()
-                body = _safe_json(self._response)
-                raise ZelAIError.from_response(self._response.status_code, body, self._response.headers)
+                try:
+                    await self._response.aread()
+                except Exception as e:
+                    await self.close()
+                    raise ZelAIError("Failed to read error response", cause=e) from e
+                body = _safe_body(self._response)
+                err = ZelAIError.from_response(self._response.status_code, body, self._response.headers)
+                await self.close()
+                raise err
         return self._response
 
     def __aiter__(self) -> AsyncIterator[dict[str, Any]]:
         return self._iter()
 
     async def _iter(self) -> AsyncIterator[dict[str, Any]]:
-        resp = await self._ensure()
-        async for item in aiter_sse_lines(resp.aiter_lines()):
-            yield item
+        try:
+            resp = await self._ensure()
+            async for item in aiter_sse_lines(resp.aiter_lines()):
+                yield item
+        finally:
+            await self.close()
 
     async def close(self) -> None:
         if self._response is not None:
-            await self._response_cm.__aexit__(None, None, None)
+            try:
+                await self._response_cm.__aexit__(None, None, None)
+            except Exception:
+                pass
+            self._response = None
 
     async def __aenter__(self) -> "_AsyncStream":
         await self._ensure()
@@ -66,7 +97,7 @@ class _AsyncStream:
         await self.close()
 
 
-def _safe_json(response: httpx.Response) -> Any:
+def _safe_body(response: httpx.Response) -> Any:
     try:
         return response.json()
     except Exception:
@@ -74,6 +105,16 @@ def _safe_json(response: httpx.Response) -> Any:
             return response.text
         except Exception:
             return None
+
+
+def _wrap_transport_error(err: Exception) -> ZelAIError:
+    if isinstance(err, ZelAIError):
+        return err
+    if isinstance(err, (httpx.TimeoutException, TimeoutError)):
+        return ZelAIError("Request timed out", cause=err)
+    if isinstance(err, httpx.RequestError):
+        return ZelAIError(f"Request failed: {err}", cause=err)
+    return ZelAIError(str(err) or "Request failed", cause=err)
 
 
 class ZelAI:
@@ -113,28 +154,38 @@ class ZelAI:
 
     def request(self, method: str, path: str, *, params: dict[str, Any] | None = None, json: Any = None, headers: dict[str, str] | None = None, raw: bool = False) -> Any:
         req_headers = {**self.default_headers, **(headers or {})}
-        resp = self._client.request(method, self.base_url + path, params=params, json=json, headers=req_headers)
-        if resp.status_code >= 400:
-            body = _safe_json(resp)
-            resp.close()
-            raise ZelAIError.from_response(resp.status_code, body, resp.headers)
-        if raw:
-            return resp
-        if resp.status_code == 204:
-            resp.close()
-            return None
-        ct = resp.headers.get("content-type", "")
-        if "application/json" in ct:
-            data = resp.json()
-            resp.close()
-            return data
-        text = resp.text
-        resp.close()
-        return text
+        try:
+            resp = self._client.request(method, self.base_url + path, params=params, json=json, headers=req_headers)
+        except Exception as e:
+            raise _wrap_transport_error(e) from e
+        try:
+            if resp.status_code >= 400:
+                body = _safe_body(resp)
+                raise ZelAIError.from_response(resp.status_code, body, resp.headers)
+            if raw:
+                return resp
+            if resp.status_code == 204:
+                return None
+            ct = resp.headers.get("content-type", "")
+            if "application/json" in ct:
+                try:
+                    return resp.json()
+                except Exception as e:
+                    raise ZelAIError("Failed to parse JSON response", status=resp.status_code, headers=resp.headers, cause=e) from e
+            try:
+                return resp.text
+            except Exception as e:
+                raise ZelAIError("Failed to read response body", status=resp.status_code, headers=resp.headers, cause=e) from e
+        finally:
+            if not raw or resp.status_code >= 400:
+                resp.close()
 
     def stream(self, method: str, path: str, *, json: Any = None, headers: dict[str, str] | None = None) -> _SyncStream:
         req_headers = {**self.default_headers, "Accept": "text/event-stream", **(headers or {})}
-        cm = self._client.stream(method, self.base_url + path, json=json, headers=req_headers)
+        try:
+            cm = self._client.stream(method, self.base_url + path, json=json, headers=req_headers)
+        except Exception as e:
+            raise _wrap_transport_error(e) from e
         return _SyncStream(cm)
 
 
@@ -175,28 +226,38 @@ class AsyncZelAI:
 
     async def request(self, method: str, path: str, *, params: dict[str, Any] | None = None, json: Any = None, headers: dict[str, str] | None = None, raw: bool = False) -> Any:
         req_headers = {**self.default_headers, **(headers or {})}
-        resp = await self._client.request(method, self.base_url + path, params=params, json=json, headers=req_headers)
-        if resp.status_code >= 400:
-            body = _safe_json(resp)
-            await resp.aclose()
-            raise ZelAIError.from_response(resp.status_code, body, resp.headers)
-        if raw:
-            return resp
-        if resp.status_code == 204:
-            await resp.aclose()
-            return None
-        ct = resp.headers.get("content-type", "")
-        if "application/json" in ct:
-            data = resp.json()
-            await resp.aclose()
-            return data
-        text = resp.text
-        await resp.aclose()
-        return text
+        try:
+            resp = await self._client.request(method, self.base_url + path, params=params, json=json, headers=req_headers)
+        except Exception as e:
+            raise _wrap_transport_error(e) from e
+        try:
+            if resp.status_code >= 400:
+                body = _safe_body(resp)
+                raise ZelAIError.from_response(resp.status_code, body, resp.headers)
+            if raw:
+                return resp
+            if resp.status_code == 204:
+                return None
+            ct = resp.headers.get("content-type", "")
+            if "application/json" in ct:
+                try:
+                    return resp.json()
+                except Exception as e:
+                    raise ZelAIError("Failed to parse JSON response", status=resp.status_code, headers=resp.headers, cause=e) from e
+            try:
+                return resp.text
+            except Exception as e:
+                raise ZelAIError("Failed to read response body", status=resp.status_code, headers=resp.headers, cause=e) from e
+        finally:
+            if not raw or resp.status_code >= 400:
+                await resp.aclose()
 
     def stream(self, method: str, path: str, *, json: Any = None, headers: dict[str, str] | None = None) -> _AsyncStream:
         req_headers = {**self.default_headers, "Accept": "text/event-stream", **(headers or {})}
-        cm = self._client.stream(method, self.base_url + path, json=json, headers=req_headers)
+        try:
+            cm = self._client.stream(method, self.base_url + path, json=json, headers=req_headers)
+        except Exception as e:
+            raise _wrap_transport_error(e) from e
         return _AsyncStream(cm)
 
 
@@ -242,6 +303,8 @@ class AudioSpeech:
         resp = self._c.request("POST", "/audio/speech", json=params, raw=True)
         try:
             return resp.content
+        except Exception as e:
+            raise ZelAIError("Failed to read audio response", status=getattr(resp, "status_code", None), headers=getattr(resp, "headers", None), cause=e) from e
         finally:
             resp.close()
 
@@ -303,6 +366,8 @@ class AsyncAudioSpeech:
         resp = await self._c.request("POST", "/audio/speech", json=params, raw=True)
         try:
             return resp.content
+        except Exception as e:
+            raise ZelAIError("Failed to read audio response", status=getattr(resp, "status_code", None), headers=getattr(resp, "headers", None), cause=e) from e
         finally:
             await resp.aclose()
 

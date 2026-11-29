@@ -5,20 +5,20 @@ dist/
 .env
 .env.*
 
-# Go
-/go/**/.DS_Store
-
 # Python
 __pycache__/
 *.pyc
 .pytest_cache/
-python/dist/
-python/build/
-python/src/*.egg-info/
+packages/python/build/
+packages/python/src/*.egg-info/
 *.egg-info/
+
+# Go
+/packages/go/**/.DS_Store
 
 # Deno
 deno.lock
+packages/deno/deno.lock
 
 # OS/IDE
 .idea/

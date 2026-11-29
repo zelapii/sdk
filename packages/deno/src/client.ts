@@ -1,5 +1,5 @@
-import { ZelAIError } from './errors.js';
-import { parseSSE } from './stream.js';
+import { ZelAIError } from "./errors.ts";
+import { parseSSE } from "./stream.ts";
 import type {
   AudioSpeechParams,
   AudioTranscriptionParams,
@@ -14,9 +14,9 @@ import type {
   SystemOneCreateParams,
   VideoGenerationParams,
   ZelAIClientOptions,
-} from './types.js';
+} from "./types.ts";
 
-const DEFAULT_BASE_URL = 'https://zelapi.eu.cc/v1';
+const DEFAULT_BASE_URL = "https://zelapi.eu.cc/v1";
 const DEFAULT_TIMEOUT_MS = 60_000;
 
 export class ZelAI {
@@ -40,7 +40,7 @@ export class ZelAI {
     this.baseURL = normalizeBaseURL(options.baseURL ?? DEFAULT_BASE_URL);
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.fetchImpl = options.fetch ?? globalThis.fetch;
-    if (!this.fetchImpl) throw new Error('No fetch implementation found. Use Node 18+ or pass options.fetch.');
+    if (!this.fetchImpl) throw new ZelAIError("No fetch implementation found.");
     this.defaultHeaders = { ...options.defaultHeaders };
 
     this.models = new ModelsResource(this);
@@ -64,18 +64,18 @@ export class ZelAI {
   } = {}): Promise<T> {
     const url = buildURL(this.baseURL, path, init.query);
     const headers: Record<string, string> = {
-      Accept: 'application/json',
+      Accept: "application/json",
       ...this.defaultHeaders,
       ...init.headers,
     };
     if (this.apiKey) headers.Authorization = `Bearer ${this.apiKey}`;
     const hasBody = init.body !== undefined;
-    if (hasBody && !hasHeader(headers, 'content-type')) headers['Content-Type'] = 'application/json';
+    if (hasBody && !hasHeader(headers, "content-type")) headers["Content-Type"] = "application/json";
 
     const { signal, cleanup } = mergeSignals(init.signal, init.timeoutMs ?? this.timeoutMs);
     try {
       const response = await this.fetchImpl(url, {
-        method: init.method ?? (hasBody ? 'POST' : 'GET'),
+        method: init.method ?? (hasBody ? "POST" : "GET"),
         headers,
         body: hasBody ? JSON.stringify(init.body) : undefined,
         signal,
@@ -83,13 +83,9 @@ export class ZelAI {
       if (!response.ok) throw ZelAIError.fromResponse(response.status, await safeBody(response), response.headers);
       if (init.raw) return response as T;
       if (response.status === 204) return undefined as T;
-      const ct = response.headers.get('content-type') || '';
-      if (ct.includes('application/json')) return await response.json() as T;
-      return await response.text() as T;
+      return await parseResponseBody<T>(response);
     } catch (err) {
-      if (err instanceof ZelAIError) throw err;
-      if (isAbortError(err)) throw new ZelAIError('Request timed out or was aborted', { cause: err });
-      throw new ZelAIError(err instanceof Error ? err.message : 'Request failed', { cause: err });
+      throw toZelAIError(err);
     } finally {
       cleanup();
     }
@@ -102,9 +98,9 @@ export class ZelAI {
     timeoutMs?: number;
   } = {}): Promise<AsyncGenerator<T>> {
     const response = await this.request<Response>(path, {
-      method: 'POST',
+      method: "POST",
       body: init.body,
-      headers: { Accept: 'text/event-stream', ...init.headers },
+      headers: { Accept: "text/event-stream", ...init.headers },
       signal: init.signal,
       timeoutMs: init.timeoutMs,
       raw: true,
@@ -116,10 +112,10 @@ export class ZelAI {
 export class ModelsResource {
   constructor(private readonly client: ZelAI) {}
   list(options?: RequestOptions): Promise<ModelList> {
-    return this.client.request<ModelList>('/models', { method: 'GET', ...options });
+    return this.client.request<ModelList>("/models", { method: "GET", ...options });
   }
   retrieve(model: string, options?: RequestOptions): Promise<unknown> {
-    return this.client.request(`/models/${encodeURIComponent(model)}`, { method: 'GET', ...options });
+    return this.client.request(`/models/${encodeURIComponent(model)}`, { method: "GET", ...options });
   }
 }
 
@@ -129,55 +125,51 @@ export class ChatCompletionsResource {
   create(params: ChatCompletionCreateParams & { stream?: false }, options?: RequestOptions): Promise<ChatCompletion>;
   create(params: ChatCompletionCreateParams, options?: RequestOptions): Promise<ChatCompletion | AsyncGenerator<ChatCompletionChunk>>;
   create(params: ChatCompletionCreateParams, options?: RequestOptions) {
-    if (params.stream) {
-      return this.client.requestStream<ChatCompletionChunk>('/chat/completions', { body: params, ...options });
-    }
-    return this.client.request<ChatCompletion>('/chat/completions', { method: 'POST', body: params, ...options });
+    if (params.stream) return this.client.requestStream<ChatCompletionChunk>("/chat/completions", { body: params, ...options });
+    return this.client.request<ChatCompletion>("/chat/completions", { method: "POST", body: params, ...options });
   }
 }
 
 export class ChatResource {
   readonly completions: ChatCompletionsResource;
-  constructor(client: ZelAI) {
-    this.completions = new ChatCompletionsResource(client);
-  }
+  constructor(client: ZelAI) { this.completions = new ChatCompletionsResource(client); }
 }
 
 export class ResponsesResource {
   constructor(private readonly client: ZelAI) {}
   create(params: Record<string, unknown>, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/responses', { method: 'POST', body: params, ...options });
+    return this.client.request("/responses", { method: "POST", body: params, ...options });
   }
 }
 
 export class MessagesResource {
   constructor(private readonly client: ZelAI) {}
   create(params: Record<string, unknown>, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/messages', { method: 'POST', body: params, ...options });
+    return this.client.request("/messages", { method: "POST", body: params, ...options });
   }
 }
 
 export class SystemOneResource {
   constructor(private readonly client: ZelAI) {}
   create(params: SystemOneCreateParams, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/systemone', { method: 'POST', body: params, ...options });
+    return this.client.request("/systemone", { method: "POST", body: params, ...options });
   }
 }
 
 export class ImagesResource {
   constructor(private readonly client: ZelAI) {}
   generate(params: ImageGenerationParams, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/images/generations', { method: 'POST', body: params, ...options });
+    return this.client.request("/images/generations", { method: "POST", body: params, ...options });
   }
   edit(params: ImageEditParams, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/images/edits', { method: 'POST', body: params, ...options });
+    return this.client.request("/images/edits", { method: "POST", body: params, ...options });
   }
 }
 
 export class VideosResource {
   constructor(private readonly client: ZelAI) {}
   generate(params: VideoGenerationParams, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/videos/generations', { method: 'POST', body: params, ...options });
+    return this.client.request("/videos/generations", { method: "POST", body: params, ...options });
   }
 }
 
@@ -195,74 +187,78 @@ export class AudioResource {
 export class AudioSpeechResource {
   constructor(private readonly client: ZelAI) {}
   async create(params: AudioSpeechParams, options?: RequestOptions): Promise<ArrayBuffer> {
-    const response = await this.client.request<Response>('/audio/speech', { method: 'POST', body: params, raw: true, ...options });
-    return response.arrayBuffer();
+    const response = await this.client.request<Response>("/audio/speech", { method: "POST", body: params, raw: true, ...options });
+    try { return await response.arrayBuffer(); }
+    catch (err) { throw toZelAIError(err, "Failed to read audio response"); }
   }
 }
 
 export class AudioTranscriptionsResource {
   constructor(private readonly client: ZelAI) {}
   create(params: AudioTranscriptionParams, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/audio/transcriptions', { method: 'POST', body: params, ...options });
+    return this.client.request("/audio/transcriptions", { method: "POST", body: params, ...options });
   }
 }
 
 export class AudioTranslationsResource {
   constructor(private readonly client: ZelAI) {}
   create(params: AudioTranslationParams, options?: RequestOptions): Promise<unknown> {
-    return this.client.request('/audio/translations', { method: 'POST', body: params, ...options });
+    return this.client.request("/audio/translations", { method: "POST", body: params, ...options });
   }
 }
 
-function normalizeBaseURL(baseURL: string): string {
-  return baseURL.replace(/\/+$/, '');
-}
+function normalizeBaseURL(baseURL: string): string { return baseURL.replace(/\/+$/, ""); }
 
 function buildURL(baseURL: string, path: string, query?: Record<string, string | number | boolean | undefined>): string {
-  const url = new URL(baseURL + (path.startsWith('/') ? path : `/${path}`));
-  if (query) {
-    for (const [k, v] of Object.entries(query)) {
-      if (v !== undefined) url.searchParams.set(k, String(v));
-    }
-  }
+  const url = new URL(baseURL + (path.startsWith("/") ? path : `/${path}`));
+  if (query) for (const [k, v] of Object.entries(query)) if (v !== undefined) url.searchParams.set(k, String(v));
   return url.toString();
 }
 
 function hasHeader(headers: Record<string, string>, name: string): boolean {
   const lower = name.toLowerCase();
-  return Object.keys(headers).some(k => k.toLowerCase() === lower);
+  return Object.keys(headers).some((k) => k.toLowerCase() === lower);
 }
 
 async function safeBody(response: Response): Promise<unknown> {
-  const ct = response.headers.get('content-type') || '';
-  if (ct.includes('application/json')) {
-    try { return await response.json(); } catch { return undefined; }
-  }
+  const ct = response.headers.get("content-type") || "";
+  if (ct.includes("application/json")) { try { return await response.json(); } catch { return await safeText(response); } }
+  return await safeText(response);
+}
+
+async function safeText(response: Response): Promise<string | undefined> {
   try { return await response.text(); } catch { return undefined; }
+}
+
+async function parseResponseBody<T>(response: Response): Promise<T> {
+  const ct = response.headers.get("content-type") || "";
+  if (ct.includes("application/json")) {
+    try { return await response.json() as T; }
+    catch (err) { throw new ZelAIError("Failed to parse JSON response", { status: response.status, headers: response.headers, cause: err }); }
+  }
+  try { return await response.text() as T; }
+  catch (err) { throw new ZelAIError("Failed to read response body", { status: response.status, headers: response.headers, cause: err }); }
 }
 
 function mergeSignals(signal: AbortSignal | undefined, timeoutMs: number): { signal: AbortSignal; cleanup: () => void } {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
   const onAbort = () => controller.abort(signal?.reason);
   if (signal) {
     if (signal.aborted) controller.abort(signal.reason);
-    else signal.addEventListener('abort', onAbort, { once: true });
+    else signal.addEventListener("abort", onAbort, { once: true });
   }
-  return {
-    signal: controller.signal,
-    cleanup: () => {
-      clearTimeout(timeout);
-      signal?.removeEventListener('abort', onAbort);
-    },
-  };
+  return { signal: controller.signal, cleanup: () => { clearTimeout(timeout); signal?.removeEventListener("abort", onAbort); } };
 }
 
-function isAbortError(err: unknown): boolean {
-  return err instanceof Error && (err.name === 'AbortError' || err.message === 'timeout');
+function isAbortError(err: unknown): boolean { return err instanceof Error && (err.name === "AbortError" || err.message === "timeout"); }
+
+function toZelAIError(err: unknown, fallback = "Request failed"): ZelAIError {
+  if (err instanceof ZelAIError) return err;
+  if (isAbortError(err)) return new ZelAIError("Request timed out or was aborted", { cause: err });
+  return new ZelAIError(err instanceof Error ? err.message : fallback, { cause: err });
 }
 
 function readEnvApiKey(): string | undefined {
-  const g = globalThis as unknown as { process?: { env?: Record<string, string | undefined> } };
-  return g.process?.env?.ZELAI_API_KEY;
+  try { return Deno.env.get("ZELAI_API_KEY") ?? undefined; } catch { return undefined; }
 }

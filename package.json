@@ -1,50 +1,16 @@
 {
-  "name": "@zelai/sdk",
-  "version": "0.1.0",
-  "description": "Official-style TypeScript/Node.js SDK for the ZelAI OpenAI-compatible API",
-  "license": "MIT",
-  "type": "module",
-  "main": "./dist/cjs/index.js",
-  "module": "./dist/esm/index.js",
-  "types": "./dist/esm/index.d.ts",
-  "exports": {
-    ".": {
-      "import": {
-        "types": "./dist/esm/index.d.ts",
-        "default": "./dist/esm/index.js"
-      },
-      "require": {
-        "types": "./dist/cjs/index.d.ts",
-        "default": "./dist/cjs/index.js"
-      }
-    }
-  },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE",
-    "zelai-docs.md"
+  "name": "zelai-sdk-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/node"
   ],
   "scripts": {
-    "build": "npm run clean && npm run build:esm && npm run build:cjs && node ./scripts/postbuild-cjs.mjs",
-    "build:esm": "tsc -p tsconfig.esm.json",
-    "build:cjs": "tsc -p tsconfig.cjs.json",
-    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
-    "typecheck": "tsc -p tsconfig.esm.json --noEmit",
-    "prepublishOnly": "npm run build"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "keywords": [
-    "zelai",
-    "openai-compatible",
-    "sdk",
-    "typescript",
-    "llm",
-    "chat-completions"
-  ],
-  "devDependencies": {
-    "typescript": "^5.0.0"
+    "build": "npm run build -w @zelai/sdk",
+    "typecheck": "npm run typecheck -w @zelai/sdk",
+    "test:node": "npm run typecheck -w @zelai/sdk",
+    "test:python": "cd packages/python && python -m pytest -q",
+    "test:go": "cd packages/go && go test ./...",
+    "test:deno": "cd packages/deno && deno test --allow-net",
+    "test": "npm run test:node && npm run test:python && npm run test:go"
   }
 }

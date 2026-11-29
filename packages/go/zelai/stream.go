@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -35,7 +36,7 @@ func (s *ChatCompletionStream) Next() bool {
 				s.done = true
 				return false
 			}
-			s.err = err
+			s.err = fmt.Errorf("zelai: read stream: %w", err)
 			return false
 		}
 		if event == "" {
@@ -47,7 +48,7 @@ func (s *ChatCompletionStream) Next() bool {
 		}
 		var chunk ChatCompletionChunk
 		if err := json.Unmarshal([]byte(event), &chunk); err != nil {
-			s.err = err
+			s.err = fmt.Errorf("zelai: decode stream chunk: %w", err)
 			return false
 		}
 		s.current = chunk
@@ -126,7 +127,11 @@ func (s *ChatCompletionStream) Collect() (string, error) {
 		}
 	}
 	if err := s.Err(); err != nil {
+		_ = s.Close()
 		return buf.String(), err
 	}
-	return buf.String(), s.Close()
+	if err := s.Close(); err != nil {
+		return buf.String(), fmt.Errorf("zelai: close stream: %w", err)
+	}
+	return buf.String(), nil
 }
