@@ -2,7 +2,7 @@
 
 [English](README.md) | [Bahasa Indonesia](README.id.md)
 
-Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repository ini berisi SDK Node.js/TypeScript, Go, dan Deno dengan model resource yang konsisten, error handling terstruktur, dan dukungan streaming.
+Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repository ini berisi SDK Node.js/TypeScript (repo ini), plus repo Go dan Deno terpisah dengan model resource yang konsisten, error handling terstruktur, dan dukungan streaming.
 
 > **Base URL:** `https://zelapi.eu.cc/v1`  
 > **Gaya API:** Endpoint kompatibel OpenAI dengan ekstensi ZelAI  
@@ -54,8 +54,8 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
 | Paket | Path | Registry/Import | Status |
 |---|---|---|---|
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
-| Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
-| Deno | `packages/deno` | lokal `./mod.ts` / target publish `jsr:@zelapi/sdk` | Deno tests |
+| Go | standalone | [`zelapii/sdk-go`](https://github.com/zelapii/sdk-go) | Go module |
+| Deno/JSR | standalone | [`zelapii/sdk-deno`](https://github.com/zelapii/sdk-deno) | JSR |
 
 ## Arsitektur
 
@@ -179,7 +179,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 ### Deno
 
 ```ts
-import ZelAI from "./packages/deno/mod.ts";
+import ZelAI from "./https://github.com/zelapii/sdk-deno/mod.ts";
 // Setelah publish: import ZelAI from "jsr:@zelapi/sdk";
 ```
 
@@ -242,7 +242,7 @@ func main() {
 ### Deno
 
 ```ts
-import ZelAI, { ZelAIError } from "./packages/deno/mod.ts";
+import ZelAI, { ZelAIError } from "./https://github.com/zelapii/sdk-deno/mod.ts";
 
 const client = new ZelAI({ apiKey: Deno.env.get("ZELAI_API_KEY") });
 try {
@@ -312,10 +312,10 @@ npm run typecheck
 npm run build
 
 # Go tests
-cd packages/go && GOPATH=/tmp/go GOCACHE=/tmp/go-build go test ./...
+cd https://github.com/zelapii/sdk-go && GOPATH=/tmp/go GOCACHE=/tmp/go-build go test ./...
 
 # Deno tests
-cd packages/deno && deno test --allow-net
+cd https://github.com/zelapii/sdk-deno && deno test --allow-net
 ```
 
 ## Keamanan & Best Practice

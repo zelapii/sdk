@@ -2,7 +2,7 @@
 
 [English](README.md) | [Bahasa Indonesia](README.id.md)
 
-Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. This repository contains Node.js/TypeScript, Go, and Deno SDKs with a consistent resource model, typed/structured errors, and streaming support.
+Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. This repository contains Node.js/TypeScript SDK (this repo), plus standalone Go and Deno SDK repos with a consistent resource model, typed/structured errors, and streaming support.
 
 > **Base URL:** `https://zelapi.eu.cc/v1`  
 > **API style:** OpenAI-compatible endpoints with ZelAI-specific extensions  
@@ -54,8 +54,8 @@ Official multi-language SDK monorepo for the **ZelAI OpenAI-compatible API**. Th
 | Package | Path | Registry/Import | Status |
 |---|---|---|---|
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
-| Go | `packages/go` | `github.com/zelai/zelai-sdk-go` | `go test` |
-| Deno | `packages/deno` | local `./mod.ts` / publish target `jsr:@zelapi/sdk` | Deno tests |
+| Go | standalone | [`zelapii/sdk-go`](https://github.com/zelapii/sdk-go) | Go module |
+| Deno/JSR | standalone | [`zelapii/sdk-deno`](https://github.com/zelapii/sdk-deno) | JSR |
 
 ## Architecture
 
@@ -179,7 +179,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 ### Deno
 
 ```ts
-import ZelAI from "./packages/deno/mod.ts";
+import ZelAI from "./https://github.com/zelapii/sdk-deno/mod.ts";
 // After publishing: import ZelAI from "jsr:@zelapi/sdk";
 ```
 
@@ -242,7 +242,7 @@ func main() {
 ### Deno
 
 ```ts
-import ZelAI, { ZelAIError } from "./packages/deno/mod.ts";
+import ZelAI, { ZelAIError } from "./https://github.com/zelapii/sdk-deno/mod.ts";
 
 const client = new ZelAI({ apiKey: Deno.env.get("ZELAI_API_KEY") });
 try {
@@ -339,10 +339,10 @@ npm run typecheck
 npm run build
 
 # Go tests
-cd packages/go && GOPATH=/tmp/go GOCACHE=/tmp/go-build go test ./...
+cd https://github.com/zelapii/sdk-go && GOPATH=/tmp/go GOCACHE=/tmp/go-build go test ./...
 
 # Deno tests
-cd packages/deno && deno test --allow-net
+cd https://github.com/zelapii/sdk-deno && deno test --allow-net
 ```
 
 ## Security & Best Practices
