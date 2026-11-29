@@ -1,6 +1,8 @@
 export { ZelAI } from './client.js';
 export { ZelAIError } from './errors.js';
 export { parseSSE } from './stream.js';
+export { Guardrails } from './guardrails.js';
+export { createZelAIWorker } from './worker.js';
 export type {
   AudioSpeechParams,
   AudioTranscriptionParams,
@@ -25,6 +27,23 @@ export type {
   ZelAIClientOptions,
   ZelAIErrorBody,
 } from './types.js';
+export type {
+  GuardrailAction,
+  GuardrailContext,
+  GuardrailInput,
+  GuardrailResult,
+  GuardrailRule,
+  GuardrailSeverity,
+  GuardrailViolation,
+  GuardrailsOptions,
+} from './guardrails.js';
+export type {
+  CorsOptions,
+  CreateZelAIWorkerOptions,
+  WorkerAuthContext,
+  WorkerEnv,
+  WorkerHooks,
+} from './worker.js';
 
 import { ZelAI } from './client.js';
 export default ZelAI;
