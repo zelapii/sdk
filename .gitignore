@@ -1,0 +1,25 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.env
+.env.*
+
+# Go
+/go/**/.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+python/dist/
+python/build/
+python/src/*.egg-info/
+*.egg-info/
+
+# Deno
+deno.lock
+
+# OS/IDE
+.idea/
+.vscode/
