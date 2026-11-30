@@ -1,119 +1,275 @@
-# @zelapii/sdk
+# ZelAI TypeScript SDK
 
-SDK ZelAI untuk Node.js, Cloudflare Workers, dan edge runtime. Fokus: client API, guardrails, dan **security gateway anti-spam/ban**.
+The official TypeScript SDK for [ZelAI](https://zelapi.eu.cc) — an OpenAI-compatible API with support for Node.js, Cloudflare Workers, guardrails, and security gateway features.
 
-## Fitur utama
+- **Repo**: https://github.com/zelapii/zelapi-sdk
+- **Package**: [`@zelapii/sdk`](https://www.npmjs.com/package/@zelapii/sdk)
+- **Base URL**: `https://zelapi.eu.cc/v1`
 
-- `ZelAI` client OpenAI-compatible
-- `ZelAIError` error handling terstruktur
-- `Guardrails` safety layer
-- `createZelAIWorker()` proxy/gateway Cloudflare Worker
-- `BanManager` + `MemoryBanStore` untuk ban IP/account/apiKey, rate limit login/signup, dan binding 1 IP = 1 akun
-
-## Install
+## SDK Installation
 
 ```bash
-npm install @zelapii/sdk
+# npm
+npm add @zelapii/sdk
+
+# pnpm
+pnpm add @zelapii/sdk
+
+# bun
+bun add @zelapii/sdk
+
+# yarn
+yarn add @zelapii/sdk
 ```
 
-## Entry points
+> [!NOTE]
+> Published as ESM with CJS compatibility. Node.js 18+ recommended (built-in `fetch`).
+
+## Requirements
+
+- Node.js 18+ (or any runtime with `fetch`)
+- Cloudflare Workers supported via `@zelapii/sdk/worker`
+
+## SDK Usage
 
 ```ts
-import ZelAI, { createZelAIWorker, Guardrails, BanManager, MemoryBanStore } from '@zelapii/sdk';
-import { createZelAIWorker } from '@zelapii/sdk/worker';
-import { Guardrails } from '@zelapii/sdk/guardrails';
-import { BanManager } from '@zelapii/sdk/ban';
+import ZelAI from "@zelapii/sdk";
+
+const client = new ZelAI({
+  apiKey: process.env.ZELAI_API_KEY, // optional for keyless models
+});
+
+const completion = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-free",
+  messages: [{ role: "user", content: "Hello, how are you?" }],
+});
+
+console.log(completion.choices[0]?.message?.content);
 ```
 
-## Cloudflare Worker Gateway (Anti-spam/Ban)
+## Streaming
 
 ```ts
-import { createZelAIWorker, Guardrails, MemoryBanStore } from '@zelapii/sdk';
+import ZelAI from "@zelapii/sdk";
 
-const store = new MemoryBanStore(); // dev only. Production: pakai KV/Durable Object/Redis adapter.
+const client = new ZelAI({ apiKey: process.env.ZELAI_API_KEY });
+
+const stream = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-free",
+  messages: [{ role: "user", content: "Write a short poem" }],
+  stream: true,
+});
+
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
+}
+```
+
+## Configuration
+
+```ts
+import { ZelAI } from "@zelapii/sdk";
+
+const client = new ZelAI({
+  apiKey: process.env.ZELAI_API_KEY, // default: ZELAI_API_KEY env
+  baseURL: "https://zelapi.eu.cc/v1", // default
+  timeoutMs: 60_000,                  // default
+  defaultHeaders: { "X-App": "my-app" },
+  fetch: globalThis.fetch,            // custom fetch if needed
+});
+```
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `apiKey` | `string` | `ZELAI_API_KEY` env | Bearer API key |
+| `baseURL` | `string` | `https://zelapi.eu.cc/v1` | API base URL |
+| `timeoutMs` | `number` | `60000` | Request timeout |
+| `defaultHeaders` | `Record<string,string>` | `{}` | Default headers |
+| `fetch` | `typeof fetch` | `globalThis.fetch` | Custom fetch |
+
+## Available Resources
+
+### Models
+
+```ts
+const models = await client.models.list();
+const model = await client.models.retrieve("deepseek-v4.1-flash-free");
+```
+
+### Chat Completions
+
+```ts
+await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-free",
+  messages: [{ role: "user", content: "Hi" }],
+});
+```
+
+### Responses / Messages / System One
+
+```ts
+await client.responses.create({ model: "...", input: "..." });
+await client.messages.create({ model: "...", messages: [{ role: "user", content: "..." }] });
+await client.systemOne.create({
+  model: "typesafe/jev-1.13",
+  state: "User cannot checkout",
+  questions: {
+    is_bug: { type: "noul", instructions: "Is this a software defect?", criteria: { true: "Bug", false: "Not bug" } },
+  },
+});
+```
+
+### Images / Video / Audio
+
+```ts
+await client.images.generate({ model: "z-image-turbo", prompt: "A calm lake", size: "1024x1024" });
+await client.images.edit({ model: "...", image: "data:image/png;base64,...", prompt: "Add red hat" });
+await client.videos.generate({ model: "...", prompt: "A paper boat", duration: 5 });
+
+const audio = await client.audio.speech.create({ model: "kokoro-82m", input: "Hi", voice: "alloy" });
+await client.audio.transcriptions.create({ model: "whisper-1", file: "data:audio/mpeg;base64,..." });
+await client.audio.translations.create({ model: "whisper-1", file: "data:audio/mpeg;base64,..." });
+```
+
+## Request Options
+
+Every method accepts request options:
+
+```ts
+await client.chat.completions.create(
+  { model: "deepseek-v4.1-flash-free", messages: [{ role: "user", content: "Hi" }] },
+  {
+    signal: AbortSignal.timeout(10_000),
+    headers: { "X-Trace-Id": "abc" },
+    timeoutMs: 10_000,
+  },
+);
+```
+
+## Error Handling
+
+All API/transport/parse errors are normalized to `ZelAIError` where possible.
+
+```ts
+import { ZelAI, ZelAIError } from "@zelapii/sdk";
+
+try {
+  await client.chat.completions.create({ model: "...", messages: [{ role: "user", content: "Hi" }] });
+} catch (err) {
+  if (err instanceof ZelAIError) {
+    console.error(err.status, err.code, err.type, err.message);
+    console.error(err.apiKeyUrl, err.retryAfter, err.details);
+  }
+}
+```
+
+| Field | Description |
+|---|---|
+| `status` | HTTP status code |
+| `code` | API error code |
+| `type` | API error type |
+| `message` | Error message |
+| `apiKeyUrl` | API key setup URL (when provided) |
+| `retryAfter` | Retry delay seconds (429) |
+| `details` | Additional API details |
+| `headers` / `body` | Raw response metadata/body |
+| `cause` | Underlying error |
+
+## Retries
+
+Use `@zelapii/sdk/retry` (minimum 2 attempts by default):
+
+```ts
+import { withRetry } from "@zelapii/sdk/retry";
+
+const result = await withRetry(() => client.models.list(), {
+  attempts: 2,
+  delayMs: 250,
+});
+```
+
+## Cloudflare Worker Gateway
+
+Use `@zelapii/sdk/worker` to build your own AI gateway on Cloudflare Workers. Client requests go to your Worker; Worker forwards to ZelAI with key protection.
+
+```ts
+import { createZelAIWorker, Guardrails, MemoryBanStore } from "@zelapii/sdk";
 
 export default createZelAIWorker({
-  basePath: '/v1',
-  guardrails: new Guardrails({ detectPromptInjection: true, injectionAction: 'block' }),
+  basePath: "/v1",
+  guardrails: new Guardrails({ detectPromptInjection: true, injectionAction: "block" }),
   security: {
-    banStore: store,
-    ipAccountBinding: true, // 1 IP = 1 akun pada path login/signup/auth
+    banStore: new MemoryBanStore(), // production: KV/D1/Redis/Durable Object
+    ipAccountBinding: true,          // 1 IP = 1 account on login/signup/auth paths
     loginRateLimit: { limit: 10, windowSeconds: 60, banAfter: 30, banSeconds: 3600 },
     signupRateLimit: { limit: 5, windowSeconds: 600, banAfter: 10, banSeconds: 86400 },
     apiRateLimit: { limit: 120, windowSeconds: 60, banAfter: 400, banSeconds: 3600 },
-    autoBanOnGuardrail: true,
   },
   hooks: {
-    identifyAccount: async ({ request, body }) => {
-      // wajib untuk binding 1 IP = 1 akun. Ambil dari session/token yang sudah diverifikasi.
-      return request.headers.get('x-user-id') ?? (body as any)?.userId;
-    },
-    identifyApiKey: ({ token }) => token, // opsional; default hash token
+    // IMPORTANT: resolve from verified session/JWT server-side in production
+    identifyAccount: ({ request }) => request.headers.get("x-user-id") ?? undefined,
   },
 });
 ```
 
-### Policy yang diterapkan
+## Guardrails
 
-- **IP binding**: saat path login/signup/auth, IP yang sudah terikat ke akun A lalu mencoba akun B => IP dan akun B diban (`multi_account_ip`).
-- **Rate limit login/signup**: limit per IP; lewat ambang `banAfter` => auto-ban IP (+ account/apiKey jika teridentifikasi).
-- **Rate limit API**: limit per IP untuk semua endpoint.
-- **Guardrail abuse**: prompt injection/high-severity guardrail bisa menaikkan spam score dan auto-ban.
-- **Ban subjects**: `ip`, `account`, `apiKey`.
-
-### Ban store production
-
-Implement `BanStore`:
+Use `@zelapii/sdk/guardrails` as a safety layer:
 
 ```ts
-import type { BanStore } from '@zelapii/sdk/ban';
+import { Guardrails } from "@zelapii/sdk/guardrails";
 
-class KVBanStore implements BanStore {
-  constructor(private kv: KVNamespace) {}
-  async get(key: string) { return await this.kv.get(key); }
-  async put(key: string, value: string, ttlSeconds?: number) {
-    await this.kv.put(key, value, ttlSeconds ? { expirationTtl: ttlSeconds } : undefined);
-  }
-  async del(key: string) { await this.kv.delete(key); }
-}
-```
-
-## Retry: `@zelapii/sdk/retry`
-
-```ts
-import { withRetry } from '@zelapii/sdk/retry';
-
-const data = await withRetry(() => client.models.list(), {
-  attempts: 2, // minimal 2, default 2
-  delayMs: 250,
+const guard = new Guardrails({
+  detectPromptInjection: true,
+  detectPII: true,
+  piiAction: "flag", // block | sanitize | flag
+  allowedModels: ["deepseek-v4.1-flash-free"],
 });
 
-try {
-  await withRetry(() => client.chat.completions.create(params), { attempts: 3 });
-} catch (e) {
-  // setelah semua percobaan gagal, error terakhir dilempar; handle di sini.
-}
+const safeBody = await guard.assertSafe({ endpoint: "/chat/completions", body: requestBody });
 ```
 
-## Error handling
+## Ban / Security
 
-`ZelAIError` fields: `status, code, type, message, apiKeyUrl, retryAfter, details, headers, body, cause`.
+Use `@zelapii/sdk/ban` for IP/account/apiKey bans, rate limits, and IP-account binding.
 
-Security response contoh:
+```ts
+import { BanManager, MemoryBanStore } from "@zelapii/sdk/ban";
 
-```json
-{
-  "error": {
-    "message": "1 IP hanya boleh untuk 1 akun",
-    "type": "security_error",
-    "code": "banned_ip",
-    "details": { "ban": { "subjectType": "ip", "reason": "multi_account_ip" } }
-  }
-}
+const bans = new BanManager({ store: new MemoryBanStore(), ipAccountBinding: true });
+const decision = await bans.check({ ip: "1.2.3.4", accountId: "u1", path: "/login", method: "POST" });
+if (!decision.allowed) console.log(decision.banned);
 ```
 
-## Catatan penting
+> [!WARNING]
+> `MemoryBanStore` is in-memory only. For production, implement `BanStore` with KV/Redis/D1/Durable Object.
 
-- Jangan percaya `x-user-id` dari client di production; resolve dari session/JWT server-side.
-- `MemoryBanStore` tidak persisten dan tidak shared antar instance Worker; gunakan KV/D1/Redis/Durable Object.
-- Gunakan HTTPS, secret via `wrangler secret`, dan log audit tanpa menyimpan secret mentah.
+## Subpath Exports
+
+| Export | Purpose |
+|---|---|
+| `@zelapii/sdk` | Main client + all exports |
+| `@zelapii/sdk/worker` | Cloudflare Worker AI gateway |
+| `@zelapii/sdk/guardrails` | Safety/guardrail layer |
+| `@zelapii/sdk/ban` | Ban/rate-limit/binding manager |
+| `@zelapii/sdk/retry` | Retry helper |
+
+## Debugging & Security Notes
+
+- Never expose `ZELAI_API_KEY` in browser code; use a Worker/server gateway.
+- Respect `retryAfter` on 429.
+- Do not hardcode model IDs; use `client.models.list()`.
+- Sanitize logs; do not log secrets or sensitive payloads.
+
+## Development
+
+```bash
+npm install
+npm run -w @zelapii/sdk typecheck
+npm run -w @zelapii/sdk build
+npm run -w @zelapii/sdk test
+```
+
+## License
+
+MIT
