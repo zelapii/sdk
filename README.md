@@ -1,120 +1,274 @@
-# ZelAI SDK
+# ZelAI TypeScript SDK
 
-[English](#english) | [Bahasa Indonesia](#bahasa-indonesia)
+The official TypeScript SDK for [ZelAI](https://zelapi.eu.cc) — an OpenAI-compatible API with support for Node.js, Cloudflare Workers, guardrails, and security gateway features.
 
----
+- **Repo**: https://github.com/zelapii/zelapi-sdk
+- **Package**: [`@zelapii/sdk`](https://www.npmjs.com/package/@zelapii/sdk)
+- **Base URL**: `https://zelapi.eu.cc/v1`
 
-## English
-
-Official SDKs for [ZelAI](https://zelapi.eu.cc) — an OpenAI-compatible API platform.
-
-| Package | Repo | Install | Registry |
-|---|---|---|---|
-| **Node.js / Workers** | [zelapii/zelapi-sdk](https://github.com/zelapii/zelapi-sdk) | `npm i @zelapii/sdk` | [npm](https://www.npmjs.com/package/@zelapii/sdk) |
-| **Deno** | [zelapii/sdk-deno](https://github.com/zelapii/sdk-deno) | `import ... from "jsr:@zelapi/sdk"` | [JSR](https://jsr.io/@zelapi/sdk) |
-
-> **Base URL:** `https://zelapi.eu.cc/v1`  
-> **Auth:** `ZELAI_API_KEY` (optional for keyless models; check model catalog)  
-> **Models:** Live from `GET /v1/models` — do not hardcode model IDs.
-
-### Node.js / Cloudflare Workers (`@zelapii/sdk`)
-
-Full-featured SDK with client, streaming, guardrails, ban/rate-limit security, retry helper, and a Cloudflare Worker AI gateway.
+## SDK Installation
 
 ```bash
-npm install @zelapii/sdk
+# npm
+npm add @zelapii/sdk
+
+# pnpm
+pnpm add @zelapii/sdk
+
+# bun
+bun add @zelapii/sdk
+
+# yarn
+yarn add @zelapii/sdk
 ```
 
+> [!NOTE]
+> Published as ESM with CJS compatibility. Node.js 18+ recommended (built-in `fetch`).
+
+## Requirements
+
+- Node.js 18+ (or any runtime with `fetch`)
+- Cloudflare Workers supported via `@zelapii/sdk/worker`
+
+## SDK Usage
+
 ```ts
-import ZelAI from '@zelapii/sdk';
+import ZelAI from "@zelapii/sdk";
+
+const client = new ZelAI({
+  apiKey: process.env.ZELAI_API_KEY, // optional for keyless models
+});
+
+const completion = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-free",
+  messages: [{ role: "user", content: "Hello, how are you?" }],
+});
+
+console.log(completion.choices[0]?.message?.content);
+```
+
+## Streaming
+
+```ts
+import ZelAI from "@zelapii/sdk";
 
 const client = new ZelAI({ apiKey: process.env.ZELAI_API_KEY });
-const res = await client.chat.completions.create({
-  model: 'deepseek-v4.1-flash-free',
-  messages: [{ role: 'user', content: 'Hello from ZelAI' }],
+
+const stream = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-free",
+  messages: [{ role: "user", content: "Write a short poem" }],
+  stream: true,
 });
-console.log(res.choices[0]?.message?.content);
+
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
+}
 ```
 
-**Subpath exports:** `@zelapii/sdk/worker`, `@zelapii/sdk/guardrails`, `@zelapii/sdk/ban`, `@zelapii/sdk/retry`
-
-See [packages/node/README.md](packages/node/README.md) for full docs.
-
-### Deno (`jsr:@zelapi/sdk`)
-
-Typed Deno/TypeScript SDK with JSR publishing, streaming, and JSDoc-documented public API.
+## Configuration
 
 ```ts
-import ZelAI from "jsr:@zelapi/sdk";
+import { ZelAI } from "@zelapii/sdk";
 
-const client = new ZelAI({ apiKey: Deno.env.get("ZELAI_API_KEY") });
-const res = await client.chat.completions.create({
-  model: "deepseek-v4.1-flash-free",
-  messages: [{ role: "user", content: "Hello from ZelAI" }],
+const client = new ZelAI({
+  apiKey: process.env.ZELAI_API_KEY, // default: ZELAI_API_KEY env
+  baseURL: "https://zelapi.eu.cc/v1", // default
+  timeoutMs: 60_000,                  // default
+  defaultHeaders: { "X-App": "my-app" },
+  fetch: globalThis.fetch,            // custom fetch if needed
 });
 ```
 
-See [zelapii/sdk-deno README](https://github.com/zelapii/sdk-deno#readme).
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `apiKey` | `string` | `ZELAI_API_KEY` env | Bearer API key |
+| `baseURL` | `string` | `https://zelapi.eu.cc/v1` | API base URL |
+| `timeoutMs` | `number` | `60000` | Request timeout |
+| `defaultHeaders` | `Record<string,string>` | `{}` | Default headers |
+| `fetch` | `typeof fetch` | `globalThis.fetch` | Custom fetch |
 
-### Shared API Coverage
+## Available Resources
 
-| Resource | Endpoint | Node | Deno |
-|---|---|:---:|:---:|:---:|
-| Models | `/models`, `/models/{id}` | ✅ | ✅ | ✅ |
-| Chat Completions | `/chat/completions` | ✅ | ✅ | ✅ |
-| Chat Streaming (SSE) | `/chat/completions` `stream:true` | ✅ | ✅ | ✅ |
-| Responses | `/responses` | ✅ | ✅ | ✅ |
-| Messages | `/messages` | ✅ | ✅ | ✅ |
-| System One | `/systemone` | ✅ | ✅ | ✅ |
-| Images | `/images/generations`, `/images/edits` | ✅ | ✅ | ✅ |
-| Videos | `/videos/generations` | ✅ | ✅ | ✅ |
-| Audio | `/audio/speech`, `/transcriptions`, `/translations` | ✅ | ✅ | ✅ |
+### Models
 
-### Error Handling (all SDKs)
+```ts
+const models = await client.models.list();
+const model = await client.models.retrieve("deepseek-v4.1-flash-free");
+```
 
-- Inspect `status`, `code`, `type`, `message`, `retryAfter/retry_after`, `apiKeyUrl/api_key_url`.
-- **401/403**: missing/invalid key or model requires key.
-- **429**: respect `Retry-After`; use exponential backoff.
-- **501**: upstream endpoint not configured.
-- Never log API keys or sensitive payloads.
+### Chat Completions
 
-### Development (this repo)
+```ts
+await client.chat.completions.create({
+  model: "deepseek-v4.1-flash-free",
+  messages: [{ role: "user", content: "Hi" }],
+});
+```
+
+### Responses / Messages / System One
+
+```ts
+await client.responses.create({ model: "...", input: "..." });
+await client.messages.create({ model: "...", messages: [{ role: "user", content: "..." }] });
+await client.systemOne.create({
+  model: "typesafe/jev-1.13",
+  state: "User cannot checkout",
+  questions: {
+    is_bug: { type: "noul", instructions: "Is this a software defect?", criteria: { true: "Bug", false: "Not bug" } },
+  },
+});
+```
+
+### Images / Video / Audio
+
+```ts
+await client.images.generate({ model: "z-image-turbo", prompt: "A calm lake", size: "1024x1024" });
+await client.images.edit({ model: "...", image: "data:image/png;base64,...", prompt: "Add red hat" });
+await client.videos.generate({ model: "...", prompt: "A paper boat", duration: 5 });
+
+const audio = await client.audio.speech.create({ model: "kokoro-82m", input: "Hi", voice: "alloy" });
+await client.audio.transcriptions.create({ model: "whisper-1", file: "data:audio/mpeg;base64,..." });
+await client.audio.translations.create({ model: "whisper-1", file: "data:audio/mpeg;base64,..." });
+```
+
+## Request Options
+
+Every method accepts request options:
+
+```ts
+await client.chat.completions.create(
+  { model: "deepseek-v4.1-flash-free", messages: [{ role: "user", content: "Hi" }] },
+  {
+    signal: AbortSignal.timeout(10_000),
+    headers: { "X-Trace-Id": "abc" },
+    timeoutMs: 10_000,
+  },
+);
+```
+
+## Error Handling
+
+All API/transport/parse errors are normalized to `ZelAIError` where possible.
+
+```ts
+import { ZelAI, ZelAIError } from "@zelapii/sdk";
+
+try {
+  await client.chat.completions.create({ model: "...", messages: [{ role: "user", content: "Hi" }] });
+} catch (err) {
+  if (err instanceof ZelAIError) {
+    console.error(err.status, err.code, err.type, err.message);
+    console.error(err.apiKeyUrl, err.retryAfter, err.details);
+  }
+}
+```
+
+| Field | Description |
+|---|---|
+| `status` | HTTP status code |
+| `code` | API error code |
+| `type` | API error type |
+| `message` | Error message |
+| `apiKeyUrl` | API key setup URL (when provided) |
+| `retryAfter` | Retry delay seconds (429) |
+| `details` | Additional API details |
+| `headers` / `body` | Raw response metadata/body |
+| `cause` | Underlying error |
+
+## Retries
+
+Use `@zelapii/sdk/retry` (minimum 2 attempts by default):
+
+```ts
+import { withRetry } from "@zelapii/sdk/retry";
+
+const result = await withRetry(() => client.models.list(), {
+  attempts: 2,
+  delayMs: 250,
+});
+```
+
+## Cloudflare Worker Gateway
+
+Use `@zelapii/sdk/worker` to build your own AI gateway on Cloudflare Workers. Client requests go to your Worker; Worker forwards to ZelAI with key protection.
+
+```ts
+import { createZelAIWorker, Guardrails, MemoryBanStore } from "@zelapii/sdk";
+
+export default createZelAIWorker({
+  basePath: "/v1",
+  guardrails: new Guardrails({ detectPromptInjection: true, injectionAction: "block" }),
+  security: {
+    banStore: new MemoryBanStore(), // production: KV/D1/Redis/Durable Object
+    ipAccountBinding: true,          // 1 IP = 1 account on login/signup/auth paths
+    loginRateLimit: { limit: 10, windowSeconds: 60, banAfter: 30, banSeconds: 3600 },
+    signupRateLimit: { limit: 5, windowSeconds: 600, banAfter: 10, banSeconds: 86400 },
+    apiRateLimit: { limit: 120, windowSeconds: 60, banAfter: 400, banSeconds: 3600 },
+  },
+  hooks: {
+    // IMPORTANT: resolve from verified session/JWT server-side in production
+    identifyAccount: ({ request }) => request.headers.get("x-user-id") ?? undefined,
+  },
+});
+```
+
+## Guardrails
+
+Use `@zelapii/sdk/guardrails` as a safety layer:
+
+```ts
+import { Guardrails } from "@zelapii/sdk/guardrails";
+
+const guard = new Guardrails({
+  detectPromptInjection: true,
+  detectPII: true,
+  piiAction: "flag", // block | sanitize | flag
+  allowedModels: ["deepseek-v4.1-flash-free"],
+});
+
+const safeBody = await guard.assertSafe({ endpoint: "/chat/completions", body: requestBody });
+```
+
+## Ban / Security
+
+Use `@zelapii/sdk/ban` for IP/account/apiKey bans, rate limits, and IP-account binding.
+
+```ts
+import { BanManager, MemoryBanStore } from "@zelapii/sdk/ban";
+
+const bans = new BanManager({ store: new MemoryBanStore(), ipAccountBinding: true });
+const decision = await bans.check({ ip: "1.2.3.4", accountId: "u1", path: "/login", method: "POST" });
+if (!decision.allowed) console.log(decision.banned);
+```
+
+> [!WARNING]
+> `MemoryBanStore` is in-memory only. For production, implement `BanStore` with KV/Redis/D1/Durable Object.
+
+## Subpath Exports
+
+| Export | Purpose |
+|---|---|
+| `@zelapii/sdk` | Main client + all exports |
+| `@zelapii/sdk/worker` | Cloudflare Worker AI gateway |
+| `@zelapii/sdk/guardrails` | Safety/guardrail layer |
+| `@zelapii/sdk/ban` | Ban/rate-limit/binding manager |
+| `@zelapii/sdk/retry` | Retry helper |
+
+## Debugging & Security Notes
+
+- Never expose `ZELAI_API_KEY` in browser code; use a Worker/server gateway.
+- Respect `retryAfter` on 429.
+- Do not hardcode model IDs; use `client.models.list()`.
+- Sanitize logs; do not log secrets or sensitive payloads.
+
+## Development
 
 ```bash
 npm install
 npm run typecheck
 npm run build
-npm test
+npm run test
 ```
-
----
-
-## Bahasa Indonesia
-
-SDK resmi untuk [ZelAI](https://zelapi.eu.cc) — platform API kompatibel OpenAI.
-
-| Paket | Repo | Install | Registry |
-|---|---|---|---|
-| **Node.js / Workers** | [zelapii/zelapi-sdk](https://github.com/zelapii/zelapi-sdk) | `npm i @zelapii/sdk` | [npm](https://www.npmjs.com/package/@zelapii/sdk) |
-| **Deno** | [zelapii/sdk-deno](https://github.com/zelapii/sdk-deno) | `import ... from "jsr:@zelapi/sdk"` | [JSR](https://jsr.io/@zelapi/sdk) |
-
-> **Base URL:** `https://zelapi.eu.cc/v1`  
-> **Auth:** `ZELAI_API_KEY` (opsional untuk model keyless; cek katalog model)  
-> **Model:** Live dari `GET /v1/models` — jangan hardcode ID model.
-
-### Ringkasan Paket
-
-- **Node.js (`@zelapii/sdk`)**: client, SSE streaming, guardrails, ban/rate-limit/1-IP-1-akun, retry, Cloudflare Worker AI gateway. Lihat [packages/node/README.md](packages/node/README.md).
-- **Go (`github.com/zelapii/sdk-go`)**: client idiomatik Go, context, typed request, SSE streaming, `APIError`. Lihat [README Go](https://github.com/zelapii/sdk-go#readme).
-- **Deno (`jsr:@zelapi/sdk`)**: SDK TypeScript untuk Deno/JSR, streaming, JSDoc lengkap. Lihat [README Deno](https://github.com/zelapii/sdk-deno#readme).
-
-### Penanganan Error
-
-- Cek `status`, `code`, `type`, `message`, `retryAfter`, `apiKeyUrl`.
-- **401/403**: API key kosong/invalid atau model butuh key.
-- **429**: hormati `Retry-After`, pakai backoff.
-- **501**: upstream endpoint belum dikonfigurasi.
-- Jangan log secret/payload sensitif.
 
 ## License
 

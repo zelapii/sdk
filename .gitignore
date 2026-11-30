@@ -5,13 +5,6 @@ dist/
 .env
 .env.*
 
-# Go
-/packages/go/**/.DS_Store
-
-# Deno
-deno.lock
-packages/deno/deno.lock
-
-# OS/IDE
+# IDE/OS
 .idea/
 .vscode/
