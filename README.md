@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/zelapii/sdk/main/assets/zelapi-sdk-dark.png" alt="ZelAI SDK" width="100%" />
+</p>
+
 # ZelAI TypeScript SDK
 
 The official TypeScript SDK for [ZelAI](https://zelapi.eu.cc) — an OpenAI-compatible API with support for Node.js, Cloudflare Workers, guardrails, and security gateway features.
