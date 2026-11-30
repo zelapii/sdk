@@ -180,7 +180,7 @@ go get github.com/zelai/zelai-sdk-go/zelai
 
 ```ts
 import ZelAI from "./https://github.com/zelapii/sdk-deno/mod.ts";
-// After publishing: import ZelAI from "jsr:@zelapi/sdk";
+// After publishing: import ZelAI from "jsr:@zelapi/sdk-deno";
 ```
 
 ## Quickstart by Language
