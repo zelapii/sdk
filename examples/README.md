@@ -1,6 +1,6 @@
 # ZelAI SDK Examples
 
-Runnable examples for `@zelapii/sdk`. Each subfolder contains focused code samples and a README.
+Runnable examples for `@zelailabs/sdk`. Each subfolder contains focused code samples and a README.
 
 ## Prerequisites
 
@@ -21,7 +21,7 @@ From the repository root, after building:
 ZELAI_API_KEY=your_key node examples/chat/basic.mjs
 ```
 
-If you installed the package in another project, replace relative imports with `@zelapii/sdk`.
+If you installed the package in another project, replace relative imports with `@zelailabs/sdk`.
 
 ## Categories
 

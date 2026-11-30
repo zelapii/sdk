@@ -1,11 +1,11 @@
 # Overview
 
-`@zelapii/sdk` is the official TypeScript SDK for ZelAI, an OpenAI-compatible API.
+`@zelailabs/sdk` is the official TypeScript SDK for ZelAI, an OpenAI-compatible API.
 
 ## Install
 
 ```bash
-npm add @zelapii/sdk
+npm add @zelailabs/sdk
 ```
 
 ## What It Includes
@@ -20,7 +20,7 @@ npm add @zelapii/sdk
 ## Basic Usage
 
 ```ts
-import ZelAI from "@zelapii/sdk";
+import ZelAI from "@zelailabs/sdk";
 
 const client = new ZelAI({ apiKey: process.env.ZELAI_API_KEY });
 
@@ -34,11 +34,11 @@ const completion = await client.chat.completions.create({
 ## Subpath Exports
 
 ```ts
-import { createZelAIWorker } from "@zelapii/sdk/worker";
-import { Guardrails } from "@zelapii/sdk/guardrails";
-import { BanManager, MemoryBanStore } from "@zelapii/sdk/ban";
-import { withRetry } from "@zelapii/sdk/retry";
-import { AccountResource } from "@zelapii/sdk/account"; // resource classes
+import { createZelAIWorker } from "@zelailabs/sdk/worker";
+import { Guardrails } from "@zelailabs/sdk/guardrails";
+import { BanManager, MemoryBanStore } from "@zelailabs/sdk/ban";
+import { withRetry } from "@zelailabs/sdk/retry";
+import { AccountResource } from "@zelailabs/sdk/account"; // resource classes
 ```
 
-Prefer `import ZelAI from "@zelapii/sdk"` for normal app usage; use subpaths for specialized runtime layers.
+Prefer `import ZelAI from "@zelailabs/sdk"` for normal app usage; use subpaths for specialized runtime layers.

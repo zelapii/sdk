@@ -1,6 +1,6 @@
 # Agent Checklist
 
-Use this checklist when modifying or using `@zelapii/sdk`.
+Use this checklist when modifying or using `@zelailabs/sdk`.
 
 ## Before Coding
 

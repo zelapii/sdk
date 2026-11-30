@@ -3,13 +3,13 @@
 ## API Key Safety
 
 - Do not expose `ZELAI_API_KEY` in browser apps.
-- Use a server or `@zelapii/sdk/worker` gateway.
+- Use a server or `@zelailabs/sdk/worker` gateway.
 - Do not commit keys to git; avoid logging request headers.
 
 ## Guardrails
 
 ```ts
-import { Guardrails } from "@zelapii/sdk/guardrails";
+import { Guardrails } from "@zelailabs/sdk/guardrails";
 
 const guardrails = new Guardrails({
   detectPromptInjection: true,
@@ -31,7 +31,7 @@ Use guardrails as pre-processing. They do not replace backend authz, billing con
 ## Ban / Rate Limit / IP Binding
 
 ```ts
-import { BanManager, MemoryBanStore } from "@zelapii/sdk/ban";
+import { BanManager, MemoryBanStore } from "@zelailabs/sdk/ban";
 
 const bans = new BanManager({
   store: new MemoryBanStore(), // production: implement BanStore
@@ -47,7 +47,7 @@ if (!decision.allowed) { /* block */ }
 ## Cloudflare Worker Gateway
 
 ```ts
-import { createZelAIWorker, Guardrails, MemoryBanStore } from "@zelapii/sdk";
+import { createZelAIWorker, Guardrails, MemoryBanStore } from "@zelailabs/sdk";
 
 export default createZelAIWorker({
   basePath: "/v1",

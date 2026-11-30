@@ -1,6 +1,6 @@
 # ZelAI SDK Docs for AI Agents
 
-This folder contains **agent-oriented documentation** for the ZelAI TypeScript SDK (`@zelapii/sdk`).
+This folder contains **agent-oriented documentation** for the ZelAI TypeScript SDK (`@zelailabs/sdk`).
 
 These docs are written so AI coding agents can quickly understand:
 
@@ -35,6 +35,6 @@ These docs are written so AI coding agents can quickly understand:
 ## Canonical Runtime Facts
 
 - Base URL: `https://zelapi.eu.cc/v1`
-- Node package: `@zelapii/sdk`
+- Node package: `@zelailabs/sdk`
 - Main exports: `ZelAI`, `ZelAIError`, `Guardrails`, `createZelAIWorker`, `BanManager`, `MemoryBanStore`, `withRetry`
-- Subpath exports: `@zelapii/sdk/account`, `@zelapii/sdk/worker`, `@zelapii/sdk/guardrails`, `@zelapii/sdk/ban`, `@zelapii/sdk/retry`
+- Subpath exports: `@zelailabs/sdk/account`, `@zelailabs/sdk/worker`, `@zelailabs/sdk/guardrails`, `@zelailabs/sdk/ban`, `@zelailabs/sdk/retry`

@@ -3,7 +3,7 @@
 Account endpoints require a full-access ZelAI key.
 
 ```ts
-import ZelAI from "@zelapii/sdk";
+import ZelAI from "@zelailabs/sdk";
 const client = new ZelAI({ apiKey: process.env.ZELAI_API_KEY });
 ```
 

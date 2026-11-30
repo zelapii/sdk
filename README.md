@@ -7,23 +7,23 @@
 The official TypeScript SDK for [ZelAI](https://zelapi.eu.cc) — an OpenAI-compatible API with support for Node.js, Cloudflare Workers, guardrails, and security gateway features.
 
 - **Repo**: https://github.com/zelapii/zelapi-sdk
-- **Package**: [`@zelapii/sdk`](https://www.npmjs.com/package/@zelapii/sdk)
+- **Package**: [`@zelailabs/sdk`](https://www.npmjs.com/package/@zelailabs/sdk)
 - **Base URL**: `https://zelapi.eu.cc/v1`
 
 ## SDK Installation
 
 ```bash
 # npm
-npm add @zelapii/sdk
+npm add @zelailabs/sdk
 
 # pnpm
-pnpm add @zelapii/sdk
+pnpm add @zelailabs/sdk
 
 # bun
-bun add @zelapii/sdk
+bun add @zelailabs/sdk
 
 # yarn
-yarn add @zelapii/sdk
+yarn add @zelailabs/sdk
 ```
 
 > [!NOTE]
@@ -32,12 +32,12 @@ yarn add @zelapii/sdk
 ## Requirements
 
 - Node.js 18+ (or any runtime with `fetch`)
-- Cloudflare Workers supported via `@zelapii/sdk/worker`
+- Cloudflare Workers supported via `@zelailabs/sdk/worker`
 
 ## SDK Usage
 
 ```ts
-import ZelAI from "@zelapii/sdk";
+import ZelAI from "@zelailabs/sdk";
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY, // optional for keyless models
@@ -54,7 +54,7 @@ console.log(completion.choices[0]?.message?.content);
 ## Streaming
 
 ```ts
-import ZelAI from "@zelapii/sdk";
+import ZelAI from "@zelailabs/sdk";
 
 const client = new ZelAI({ apiKey: process.env.ZELAI_API_KEY });
 
@@ -72,7 +72,7 @@ for await (const chunk of stream) {
 ## Configuration
 
 ```ts
-import { ZelAI } from "@zelapii/sdk";
+import { ZelAI } from "@zelailabs/sdk";
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY, // default: ZELAI_API_KEY env
@@ -185,7 +185,7 @@ await client.chat.completions.create(
 All API/transport/parse errors are normalized to `ZelAIError` where possible.
 
 ```ts
-import { ZelAI, ZelAIError } from "@zelapii/sdk";
+import { ZelAI, ZelAIError } from "@zelailabs/sdk";
 
 try {
   await client.chat.completions.create({ model: "...", messages: [{ role: "user", content: "Hi" }] });
@@ -211,10 +211,10 @@ try {
 
 ## Retries
 
-Use `@zelapii/sdk/retry` (minimum 2 attempts by default):
+Use `@zelailabs/sdk/retry` (minimum 2 attempts by default):
 
 ```ts
-import { withRetry } from "@zelapii/sdk/retry";
+import { withRetry } from "@zelailabs/sdk/retry";
 
 const result = await withRetry(() => client.models.list(), {
   attempts: 2,
@@ -224,10 +224,10 @@ const result = await withRetry(() => client.models.list(), {
 
 ## Cloudflare Worker Gateway
 
-Use `@zelapii/sdk/worker` to build your own AI gateway on Cloudflare Workers. Client requests go to your Worker; Worker forwards to ZelAI with key protection.
+Use `@zelailabs/sdk/worker` to build your own AI gateway on Cloudflare Workers. Client requests go to your Worker; Worker forwards to ZelAI with key protection.
 
 ```ts
-import { createZelAIWorker, Guardrails, MemoryBanStore } from "@zelapii/sdk";
+import { createZelAIWorker, Guardrails, MemoryBanStore } from "@zelailabs/sdk";
 
 export default createZelAIWorker({
   basePath: "/v1",
@@ -248,10 +248,10 @@ export default createZelAIWorker({
 
 ## Guardrails
 
-Use `@zelapii/sdk/guardrails` as a safety layer:
+Use `@zelailabs/sdk/guardrails` as a safety layer:
 
 ```ts
-import { Guardrails } from "@zelapii/sdk/guardrails";
+import { Guardrails } from "@zelailabs/sdk/guardrails";
 
 const guard = new Guardrails({
   detectPromptInjection: true,
@@ -265,10 +265,10 @@ const safeBody = await guard.assertSafe({ endpoint: "/chat/completions", body: r
 
 ## Ban / Security
 
-Use `@zelapii/sdk/ban` for IP/account/apiKey bans, rate limits, and IP-account binding.
+Use `@zelailabs/sdk/ban` for IP/account/apiKey bans, rate limits, and IP-account binding.
 
 ```ts
-import { BanManager, MemoryBanStore } from "@zelapii/sdk/ban";
+import { BanManager, MemoryBanStore } from "@zelailabs/sdk/ban";
 
 const bans = new BanManager({ store: new MemoryBanStore(), ipAccountBinding: true });
 const decision = await bans.check({ ip: "1.2.3.4", accountId: "u1", path: "/login", method: "POST" });
@@ -282,12 +282,12 @@ if (!decision.allowed) console.log(decision.banned);
 
 | Export | Purpose |
 |---|---|
-| `@zelapii/sdk` | Main client + all exports |
-| `@zelapii/sdk/account` | Account keys/credit/logs/templates helpers |
-| `@zelapii/sdk/worker` | Cloudflare Worker AI gateway |
-| `@zelapii/sdk/guardrails` | Safety/guardrail layer |
-| `@zelapii/sdk/ban` | Ban/rate-limit/binding manager |
-| `@zelapii/sdk/retry` | Retry helper |
+| `@zelailabs/sdk` | Main client + all exports |
+| `@zelailabs/sdk/account` | Account keys/credit/logs/templates helpers |
+| `@zelailabs/sdk/worker` | Cloudflare Worker AI gateway |
+| `@zelailabs/sdk/guardrails` | Safety/guardrail layer |
+| `@zelailabs/sdk/ban` | Ban/rate-limit/binding manager |
+| `@zelailabs/sdk/retry` | Retry helper |
 
 ## Debugging & Security Notes
 

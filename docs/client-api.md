@@ -3,7 +3,7 @@
 ## Client Constructor
 
 ```ts
-import { ZelAI } from "@zelapii/sdk";
+import { ZelAI } from "@zelailabs/sdk";
 
 const client = new ZelAI({
   apiKey?: string,

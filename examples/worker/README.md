@@ -1,6 +1,6 @@
 # Worker Examples
 
-Create an AI gateway on Cloudflare Workers using `@zelapii/sdk/worker`.
+Create an AI gateway on Cloudflare Workers using `@zelailabs/sdk/worker`.
 
 ## Files
 

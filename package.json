@@ -1,5 +1,5 @@
 {
-  "name": "@zelapii/sdk",
+  "name": "@zelailabs/sdk",
   "version": "0.3.0",
   "description": "ZelAI SDK for Node.js, Cloudflare Workers, and safety guardrails",
   "license": "Apache-2.0",

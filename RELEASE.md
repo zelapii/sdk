@@ -1,6 +1,6 @@
 # Release Guide
 
-This document describes how to release `@zelapii/sdk`.
+This document describes how to release `@zelailabs/sdk`.
 
 ## Versioning
 

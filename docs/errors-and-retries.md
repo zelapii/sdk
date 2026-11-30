@@ -5,7 +5,7 @@
 SDK errors are normalized to `ZelAIError` where possible.
 
 ```ts
-import { ZelAIError } from "@zelapii/sdk";
+import { ZelAIError } from "@zelailabs/sdk";
 
 try {
   await client.chat.completions.create({ model, messages });
@@ -36,7 +36,7 @@ Fields:
 ## Retries
 
 ```ts
-import { withRetry } from "@zelapii/sdk/retry";
+import { withRetry } from "@zelailabs/sdk/retry";
 
 const result = await withRetry(() => client.models.list(), {
   attempts: 2,

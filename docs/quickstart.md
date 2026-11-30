@@ -3,13 +3,13 @@
 ## 1. Install
 
 ```bash
-npm add @zelapii/sdk
+npm add @zelailabs/sdk
 ```
 
 ## 2. Create Client
 
 ```ts
-import ZelAI from "@zelapii/sdk";
+import ZelAI from "@zelailabs/sdk";
 
 const client = new ZelAI({
   apiKey: process.env.ZELAI_API_KEY, // optional for keyless models
@@ -53,7 +53,7 @@ for await (const chunk of stream) {
 ## 6. Error Handling
 
 ```ts
-import { ZelAIError } from "@zelapii/sdk";
+import { ZelAIError } from "@zelailabs/sdk";
 
 try {
   await client.models.list();
