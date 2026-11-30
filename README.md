@@ -11,7 +11,6 @@ Official SDKs for [ZelAI](https://zelapi.eu.cc) — an OpenAI-compatible API pla
 | Package | Repo | Install | Registry |
 |---|---|---|---|
 | **Node.js / Workers** | [zelapii/zelapi-sdk](https://github.com/zelapii/zelapi-sdk) | `npm i @zelapii/sdk` | [npm](https://www.npmjs.com/package/@zelapii/sdk) |
-| **Go** | [zelapii/sdk-go](https://github.com/zelapii/sdk-go) | `go get github.com/zelapii/sdk-go@v0.1.1` | [pkg.go.dev](https://pkg.go.dev/github.com/zelapii/sdk-go) |
 | **Deno** | [zelapii/sdk-deno](https://github.com/zelapii/sdk-deno) | `import ... from "jsr:@zelapi/sdk"` | [JSR](https://jsr.io/@zelapi/sdk) |
 
 > **Base URL:** `https://zelapi.eu.cc/v1`  
@@ -41,26 +40,6 @@ console.log(res.choices[0]?.message?.content);
 
 See [packages/node/README.md](packages/node/README.md) for full docs.
 
-### Go (`github.com/zelapii/sdk-go`)
-
-Idiomatic Go client with context support, typed requests, streaming SSE, and structured API errors.
-
-```bash
-go get github.com/zelapii/sdk-go@v0.1.1
-```
-
-```go
-import zelai "github.com/zelapii/sdk-go"
-
-client := zelai.NewClient(zelai.Config{APIKey: os.Getenv("ZELAI_API_KEY")})
-resp, err := client.Chat.CreateCompletion(ctx, zelai.ChatCompletionRequest{
-    Model: "deepseek-v4.1-flash-free",
-    Messages: []zelai.ChatMessage{{Role: "user", Content: "Hello from ZelAI"}},
-})
-```
-
-See [zelapii/sdk-go README](https://github.com/zelapii/sdk-go#readme).
-
 ### Deno (`jsr:@zelapi/sdk`)
 
 Typed Deno/TypeScript SDK with JSR publishing, streaming, and JSDoc-documented public API.
@@ -79,7 +58,7 @@ See [zelapii/sdk-deno README](https://github.com/zelapii/sdk-deno#readme).
 
 ### Shared API Coverage
 
-| Resource | Endpoint | Node | Go | Deno |
+| Resource | Endpoint | Node | Deno |
 |---|---|:---:|:---:|:---:|
 | Models | `/models`, `/models/{id}` | ✅ | ✅ | ✅ |
 | Chat Completions | `/chat/completions` | ✅ | ✅ | ✅ |
@@ -117,7 +96,6 @@ SDK resmi untuk [ZelAI](https://zelapi.eu.cc) — platform API kompatibel OpenAI
 | Paket | Repo | Install | Registry |
 |---|---|---|---|
 | **Node.js / Workers** | [zelapii/zelapi-sdk](https://github.com/zelapii/zelapi-sdk) | `npm i @zelapii/sdk` | [npm](https://www.npmjs.com/package/@zelapii/sdk) |
-| **Go** | [zelapii/sdk-go](https://github.com/zelapii/sdk-go) | `go get github.com/zelapii/sdk-go@v0.1.1` | [pkg.go.dev](https://pkg.go.dev/github.com/zelapii/sdk-go) |
 | **Deno** | [zelapii/sdk-deno](https://github.com/zelapii/sdk-deno) | `import ... from "jsr:@zelapi/sdk"` | [JSR](https://jsr.io/@zelapi/sdk) |
 
 > **Base URL:** `https://zelapi.eu.cc/v1`  

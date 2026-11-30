@@ -54,7 +54,6 @@ Monorepo SDK multi-bahasa resmi untuk **ZelAI OpenAI-compatible API**. Repositor
 | Paket | Path | Registry/Import | Status |
 |---|---|---|---|
 | Node.js / TypeScript | `packages/node` | `@zelailabs/sdk` | Build + typecheck |
-| Go | standalone | [`zelapii/sdk-go`](https://github.com/zelapii/sdk-go) | Go module |
 | Deno/JSR | standalone | [`zelapii/sdk-deno`](https://github.com/zelapii/sdk-deno) | JSR |
 
 ## Arsitektur
@@ -170,12 +169,6 @@ flowchart TD
 npm install @zelailabs/sdk
 ```
 
-### Go
-
-```bash
-go get github.com/zelai/zelai-sdk-go/zelai
-```
-
 ### Deno
 
 ```ts
@@ -208,37 +201,6 @@ try {
 }
 ```
 
-### Go
-
-```go
-package main
-
-import (
-	"context"
-	"errors"
-	"fmt"
-	"os"
-
-	"github.com/zelai/zelai-sdk-go/zelai"
-)
-
-func main() {
-	client := zelai.NewClient(zelai.Config{APIKey: os.Getenv("ZELAI_API_KEY")})
-	resp, err := client.Chat.CreateCompletion(context.Background(), zelai.ChatCompletionRequest{
-		Model: "deepseek-v4.1-flash-free",
-		Messages: []zelai.ChatMessage{{Role: "user", Content: "Halo dari ZelAI!"}},
-	})
-	if err != nil {
-		var apiErr *zelai.APIError
-		if errors.As(err, &apiErr) {
-			fmt.Println(apiErr.StatusCode, apiErr.Code, apiErr.RetryAfter)
-		}
-		panic(err)
-	}
-	fmt.Println(resp.Choices[0].Message.ContentString())
-}
-```
-
 ### Deno
 
 ```ts
@@ -259,14 +221,14 @@ try {
 
 ## Cakupan API
 
-| Resource | Node | Go | Deno | Endpoint |
-|---|---:|---:|---:|---|
-| Models | ✅ | ✅ | ✅ | `/models`, `/models/{id}` |
-| Chat Completions | ✅ | ✅ | ✅ | `/chat/completions` |
-| Chat Streaming (SSE) | ✅ | ✅ | ✅ | `/chat/completions` |
-| Responses | ✅ | ✅ | ✅ | `/responses` |
-| Messages | ✅ | ✅ | ✅ | `/messages` |
-| System One | ✅ | ✅ | ✅ | `/systemone` |
+| Resource | Node | Deno | Endpoint |
+|---|---:|---:|---|
+| Models | ✅ | ✅ | `/models`, `/models/{id}` |
+| Chat Completions | ✅ | ✅ | `/chat/completions` |
+| Chat Streaming (SSE) | ✅ | ✅ | `/chat/completions` |
+| Responses | ✅ | ✅ | `/responses` |
+| Messages | ✅ | ✅ | `/messages` |
+| System One | ✅ | ✅ | `/systemone` |
 | Images Generate/Edit | ✅ | ✅ | ✅ | `/images/generations`, `/images/edits` |
 | Videos Generate | ✅ | ✅ | ✅ | `/videos/generations` |
 | Audio Speech | ✅ | ✅ | ✅ | `/audio/speech` |
@@ -287,7 +249,7 @@ try {
 
 ## Konfigurasi
 
-| Opsi | Node | Go | Deno | Catatan |
+| Opsi | Node | Deno | Catatan |
 |---|---|---|---|---|
 | API key | `apiKey` | `Config.APIKey` | `apiKey` | Env: `ZELAI_API_KEY` |
 | Base URL | `baseURL` | `Config.BaseURL` | `baseURL` | Default `https://zelapi.eu.cc/v1` |
