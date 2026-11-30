@@ -100,17 +100,20 @@ export class Guardrails {
 
   async evaluate(input: GuardrailInput, ctx: GuardrailContext = {}): Promise<GuardrailResult> {
     const violations: GuardrailViolation[] = [];
-    let sanitized: unknown = input.body;
+        let sanitized: unknown = input.body;
     for (const rule of this.rules) {
       const res = await rule.check({ ...input, body: sanitized }, ctx);
-      for (const v of res) violations.push(v);
+      if (res?.length) violations.push(...res);
     }
-    if (this.options.redactPatterns?.length) {
-      const redacted = redactUnknown(sanitized, this.options.redactPatterns);
+    if ((this.options.redactPatterns?.length ?? 0) > 0) {
+      const redacted = redactUnknown(sanitized, this.options.redactPatterns ?? []);
       sanitized = redacted.value;
       violations.push(...redacted.violations);
     }
-    const blocking = violations.some(v => v.action === 'block');
+    if (this.options.detectPII && this.options.piiAction === 'sanitize') {
+      sanitized = redactPII(sanitized);
+    }
+    const blocking = violations.some((x) => x.action === 'block');
     return { ok: !blocking, violations, sanitized };
   }
 
@@ -236,9 +239,10 @@ function redactUnknown(value: unknown, patterns: RegExp[]): { value: unknown; vi
     if (typeof val === 'string') {
       let out = val;
       for (const re of patterns) {
-        if (re.test(out)) {
+        const r = new RegExp(re.source, re.flags);
+        if (r.test(out)) {
           violations.push(v('redaction', 'medium', 'sanitize', `Redacted pattern: ${re}`, path));
-          out = out.replace(re, '[REDACTED]');
+          out = out.replace(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'), '[REDACTED]');
         }
       }
       return out;
@@ -253,4 +257,25 @@ function redactUnknown(value: unknown, patterns: RegExp[]): { value: unknown; vi
     return val;
   };
   return { value: walk(value, 'body'), violations };
+}
+
+function redactPII(value: unknown): unknown {
+  const walk = (val: unknown): unknown => {
+    if (typeof val === 'string') {
+      let out = val;
+      for (const p of DEFAULT_PII_PATTERNS) {
+        out = out.replace(new RegExp(p.re.source, p.re.flags.includes('g') ? p.re.flags : p.re.flags + 'g'), `[REDACTED_${p.name.toUpperCase()}]`);
+      }
+      return out;
+    }
+    if (Array.isArray(val)) return val.map(walk);
+    if (val && typeof val === 'object') {
+      const obj = val as Record<string, unknown>;
+      const res: Record<string, unknown> = {};
+      for (const [k, x] of Object.entries(obj)) res[k] = walk(x);
+      return res;
+    }
+    return val;
+  };
+  return walk(value);
 }

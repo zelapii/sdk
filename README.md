@@ -292,6 +292,10 @@ if (!decision.allowed) console.log(decision.banned);
 - Do not hardcode model IDs; use `client.models.list()`.
 - Sanitize logs; do not log secrets or sensitive payloads.
 
+## Examples
+
+See [`examples/`](./examples) for runnable code samples by category: account, models, chat, streaming, guardrails, worker, ban, and retry.
+
 ## Development
 
 ```bash
