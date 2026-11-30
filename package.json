@@ -57,6 +57,16 @@
         "types": "./dist/cjs/retry.d.ts",
         "default": "./dist/cjs/retry.js"
       }
+    },
+    "./account": {
+      "import": {
+        "types": "./dist/esm/account.d.ts",
+        "default": "./dist/esm/account.js"
+      },
+      "require": {
+        "types": "./dist/cjs/account.d.ts",
+        "default": "./dist/cjs/account.js"
+      }
     }
   },
   "files": [

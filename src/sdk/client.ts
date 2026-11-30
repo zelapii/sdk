@@ -1,6 +1,14 @@
 import { ZelAIError } from '../lib/errors.js';
 import { parseSSE } from '../lib/stream.js';
 import type {
+  AccountCredit,
+  AccountKey,
+  AccountKeyCreateParams,
+  AccountKeyList,
+  AccountLogs,
+  AccountTemplate,
+  AccountTemplateCreateParams,
+  AccountTemplateList,
   AudioSpeechParams,
   AudioTranscriptionParams,
   AudioTranslationParams,
@@ -34,6 +42,7 @@ export class ZelAI {
   readonly images: ImagesResource;
   readonly videos: VideosResource;
   readonly audio: AudioResource;
+  readonly account: AccountResource;
 
   constructor(options: ZelAIClientOptions = {}) {
     this.apiKey = options.apiKey ?? readEnvApiKey();
@@ -51,6 +60,7 @@ export class ZelAI {
     this.images = new ImagesResource(this);
     this.videos = new VideosResource(this);
     this.audio = new AudioResource(this);
+    this.account = new AccountResource(this);
   }
 
   async request<T>(path: string, init: {
@@ -216,6 +226,51 @@ export class AudioTranslationsResource {
 
 function normalizeBaseURL(baseURL: string): string {
   return baseURL.replace(/\/+$/, '');
+}
+
+
+
+export class AccountResource {
+  readonly keys: AccountKeysResource;
+  readonly templates: AccountTemplatesResource;
+  constructor(private readonly client: ZelAI) {
+    this.keys = new AccountKeysResource(client);
+    this.templates = new AccountTemplatesResource(client);
+  }
+
+  credit(query?: { limit?: number }, options?: RequestOptions): Promise<AccountCredit> {
+    return this.client.request<AccountCredit>('/account/credit', { method: 'GET', query: query as any, ...options });
+  }
+
+  logs(query?: { days?: number; limit?: number; offset?: number; model?: string; status?: string; sort?: string; order?: string }, options?: RequestOptions): Promise<AccountLogs> {
+    return this.client.request<AccountLogs>('/account/logs', { method: 'GET', query: query as any, ...options });
+  }
+}
+
+export class AccountKeysResource {
+  constructor(private readonly client: ZelAI) {}
+  create(params: AccountKeyCreateParams, options?: RequestOptions): Promise<AccountKey> {
+    return this.client.request<AccountKey>('/account/keys', { method: 'POST', body: params, ...options });
+  }
+  list(query?: { workspace?: string }, options?: RequestOptions): Promise<AccountKeyList | AccountKey[]> {
+    return this.client.request('/account/keys', { method: 'GET', query: query as any, ...options });
+  }
+  revoke(id: string, options?: RequestOptions): Promise<unknown> {
+    return this.client.request(`/account/keys/${encodeURIComponent(id)}`, { method: 'DELETE', query: { action: 'revoke' }, ...options });
+  }
+  delete(id: string, options?: RequestOptions): Promise<unknown> {
+    return this.client.request(`/account/keys/${encodeURIComponent(id)}`, { method: 'DELETE', query: { action: 'delete' }, ...options });
+  }
+}
+
+export class AccountTemplatesResource {
+  constructor(private readonly client: ZelAI) {}
+  create(params: AccountTemplateCreateParams, options?: RequestOptions): Promise<AccountTemplate> {
+    return this.client.request<AccountTemplate>('/account/templates', { method: 'POST', body: params, ...options });
+  }
+  list(options?: RequestOptions): Promise<AccountTemplateList | AccountTemplate[]> {
+    return this.client.request('/account/templates', { method: 'GET', ...options });
+  }
 }
 
 function buildURL(baseURL: string, path: string, query?: Record<string, string | number | boolean | undefined>): string {

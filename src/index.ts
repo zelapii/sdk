@@ -6,6 +6,14 @@ export { createZelAIWorker } from './sdk/worker.js';
 export { BanManager, MemoryBanStore, assertNotBanned } from './sdk/ban.js';
 export { withRetry, createRetry } from './lib/retry.js';
 export type {
+  AccountCredit,
+  AccountKey,
+  AccountKeyCreateParams,
+  AccountKeyList,
+  AccountLogs,
+  AccountTemplate,
+  AccountTemplateCreateParams,
+  AccountTemplateList,
   AudioSpeechParams,
   AudioTranscriptionParams,
   AudioTranslationParams,

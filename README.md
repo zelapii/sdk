@@ -89,6 +89,36 @@ const client = new ZelAI({
 
 ## Available Resources
 
+### Account
+
+Account endpoints use a full-access ZelAI key (`Authorization: Bearer ...`).
+
+```ts
+// API keys
+const created = await client.account.keys.create({
+  name: "CI key",
+  permission: "full",
+  expiresAt: "2027-01-01",
+});
+console.log(created.key); // returned once
+
+const keys = await client.account.keys.list();
+await client.account.keys.revoke("key_id");
+await client.account.keys.delete("key_id");
+
+// Balance / logs
+const credit = await client.account.credit({ limit: 20 });
+const logs = await client.account.logs({ days: 30, limit: 50, status: "all" });
+
+// Prompt templates
+await client.account.templates.create({
+  name: "Support reply",
+  instructions: "You are a helpful support agent.",
+  template: "Answer this customer: {{message}}",
+});
+const templates = await client.account.templates.list();
+```
+
 ### Models
 
 ```ts
@@ -249,6 +279,7 @@ if (!decision.allowed) console.log(decision.banned);
 | Export | Purpose |
 |---|---|
 | `@zelapii/sdk` | Main client + all exports |
+| `@zelapii/sdk/account` | Account keys/credit/logs/templates helpers |
 | `@zelapii/sdk/worker` | Cloudflare Worker AI gateway |
 | `@zelapii/sdk/guardrails` | Safety/guardrail layer |
 | `@zelapii/sdk/ban` | Ban/rate-limit/binding manager |

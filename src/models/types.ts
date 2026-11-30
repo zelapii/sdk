@@ -157,3 +157,73 @@ export interface AudioTranslationParams {
   file: string;
   [key: string]: unknown;
 }
+
+
+export interface AccountKeyCreateParams {
+  name: string;
+  permission?: 'full' | 'read' | string;
+  expiresAt?: string;
+  workspace?: string;
+  [key: string]: unknown;
+}
+
+export interface AccountKey {
+  id?: string;
+  name?: string;
+  key?: string;
+  permission?: string;
+  expiresAt?: string | null;
+  workspace?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+}
+
+export interface AccountKeyList {
+  data?: AccountKey[];
+  keys?: AccountKey[];
+  [key: string]: unknown;
+}
+
+export interface AccountCredit {
+  balance?: number;
+  currency?: string;
+  ledger?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
+export interface AccountLogItem {
+  id?: string;
+  model?: string;
+  status?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+}
+
+export interface AccountLogs {
+  data?: AccountLogItem[];
+  logs?: AccountLogItem[];
+  [key: string]: unknown;
+}
+
+export interface AccountTemplateCreateParams {
+  name: string;
+  description?: string;
+  instructions?: string;
+  template?: string;
+  [key: string]: unknown;
+}
+
+export interface AccountTemplate {
+  id?: string;
+  name?: string;
+  description?: string;
+  instructions?: string;
+  template?: string;
+  [key: string]: unknown;
+}
+
+export interface AccountTemplateList {
+  data?: AccountTemplate[];
+  templates?: AccountTemplate[];
+  [key: string]: unknown;
+}
