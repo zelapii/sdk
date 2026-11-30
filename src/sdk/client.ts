@@ -1,5 +1,5 @@
-import { ZelAIError } from './errors.js';
-import { parseSSE } from './stream.js';
+import { ZelAIError } from '../lib/errors.js';
+import { parseSSE } from '../lib/stream.js';
 import type {
   AudioSpeechParams,
   AudioTranscriptionParams,
@@ -14,7 +14,7 @@ import type {
   SystemOneCreateParams,
   VideoGenerationParams,
   ZelAIClientOptions,
-} from './types.js';
+} from '../models/types.js';
 
 const DEFAULT_BASE_URL = 'https://zelapi.eu.cc/v1';
 const DEFAULT_TIMEOUT_MS = 60_000;

@@ -1,5 +1,5 @@
 import { ZelAIError } from './errors.js';
-import type { ChatCompletionChunk } from './types.js';
+import type { ChatCompletionChunk } from '../models/types.js';
 
 export async function* parseSSE<T = ChatCompletionChunk>(response: Response): AsyncGenerator<T> {
   if (!response.body) return;

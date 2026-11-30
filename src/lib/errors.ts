@@ -1,4 +1,4 @@
-import type { ZelAIErrorBody } from './types.js';
+import type { ZelAIErrorBody } from '../models/types.js';
 
 export class ZelAIError extends Error {
   readonly status?: number;
