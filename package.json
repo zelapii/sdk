@@ -2,7 +2,7 @@
   "name": "@zelapii/sdk",
   "version": "0.3.0",
   "description": "ZelAI SDK for Node.js, Cloudflare Workers, and safety guardrails",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
